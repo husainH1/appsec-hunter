@@ -46,12 +46,6 @@ function Invoke-HubAction($act) {
             docker run --rm appsec-hunter:local scan /app/examples/sample-android-app --no-color
             Pop-Location
         }
-        { $_ -in "8", "mobile-lab", "lab" } {
-            Push-Location $Root
-            docker compose --profile mobile-lab build mobile-lab
-            docker compose --profile mobile-lab run --rm mobile-lab
-            Pop-Location
-        }
         default { Write-Host "Unknown action: $act"; exit 1 }
     }
 }
@@ -62,16 +56,15 @@ if ($Action -ne "") {
 }
 
 Write-Host "====================================================="
-Write-Host "  AppSec Hunter v0.5.0 — Android & iOS Security Hub"
+Write-Host "  AppSec Hunter v0.6.0 — Mobile AppSec Web Pipeline"
 Write-Host "  Target: $Project"
 Write-Host "====================================================="
 Write-Host "  1) Environment Doctor"
-Write-Host "  2) Run Unified CLI Scan"
+Write-Host "  2) Run 6-Stage CLI Scan"
 Write-Host "  3) Launch Local Web GUI (http://127.0.0.1:$Port)"
 Write-Host "  4) Export All Reports (JSON / MD / SARIF / HTML)"
 Write-Host "  5) List Defensive Tool Adapters"
 Write-Host "  6) Start Read-Only MCP Server (stdio)"
 Write-Host "  7) Build & Smoke-Test Docker Image"
-Write-Host "  8) Build & Launch Optional Mobile Lab (Docker)"
-$choice = Read-Host "Select option [1-8]"
+$choice = Read-Host "Select option [1-7]"
 Invoke-HubAction $choice

@@ -15,12 +15,13 @@ import (
 	"github.com/husainH1/appsec-hunter/internal/checklist"
 	"github.com/husainH1/appsec-hunter/internal/mcp"
 	"github.com/husainH1/appsec-hunter/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/pipeline"
 	"github.com/husainH1/appsec-hunter/internal/report"
 	"github.com/husainH1/appsec-hunter/internal/scanner"
 	"github.com/husainH1/appsec-hunter/internal/server"
 )
 
-const version = "0.5.0"
+const version = "0.6.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -142,6 +143,7 @@ func runScanCmd(args []string) {
 		Checklist:        chkItems,
 		ChecklistSummary: chkSum,
 	}
+	res.Pipeline = pipeline.Build(res)
 
 	var rendered string
 	switch strings.ToLower(*format) {
