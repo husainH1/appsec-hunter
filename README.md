@@ -39,6 +39,7 @@ Run one Go binary from the **Linux/macOS/Windows CLI**, **Docker**, or a **local
 | **OWASP MASVS Checklist** | 56 controls (38 Android + 18 iOS) mapped automatically with manual review guidance |
 | **6-Stage Pipeline** | Intake → Config Audit → Static Source & Adapters → MASVS Checklist → Remediation Plan → Export |
 | **Bash Hygiene Pack** | [`scripts/hygiene-check.sh`](scripts/hygiene-check.sh) — checks `.gitignore` secret exclusions & network config presence |
+| **TLS & Pinning Audit** | [`scripts/check-tls-pinning.sh`](scripts/check-tls-pinning.sh) + [`.agents/skills/tls-pinning-audit/`](.agents/skills/tls-pinning-audit/SKILL.md) — defensive Android/iOS pinning, backup-pin, expiration & ATS checks (read-only, no bypasses) |
 | **Local Web GUI** | Loopback-only (`127.0.0.1:8080`) dashboard with drag-and-drop `.zip` source upload (up to 150 MB) |
 | **Report Exports** | CLI Table, JSON, Markdown, **SARIF 2.1.0**, and standalone HTML (`--fail-on high|medium|low`) |
 | **Read-Only MCP Server** | `stdio` JSON-RPC 2.0 server with path-traversal protection |
