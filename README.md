@@ -4,9 +4,7 @@
 
 # AppSec Hunter
 
-**Structured Android & iOS Defensive AppSec Pipeline — Drag-Drop Web GUI, 56-Control OWASP MASVS Checklist & Static Adapters**
-
-Launch one command on Linux, macOS, Windows, or Docker. Drag and drop your mobile source `.zip` (up to 150 MB) in the browser to run a **6-stage defensive AppSec pipeline** — Intake → Config Audit → Static Source & Adapters → MASVS Checklist → Remediation Plan → Executive Report Export.
+**Defensive Android & iOS Security Orchestrator — 6-Stage AppSec Pipeline, Drag-Drop Web GUI & 56-Control OWASP MASVS v2.1 Checklist**
 
 [![Release](https://img.shields.io/badge/Release-v0.6.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
 [![Go](https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
@@ -15,9 +13,36 @@ Launch one command on Linux, macOS, Windows, or Docker. Drag and drop your mobil
 [![Windows](https://img.shields.io/badge/Windows-PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)](docs/INSTALL.md#3-windows-1011-powershell)
 [![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge)](LICENSE)
 
-[Quick Start](#quick-start) • [6-Stage Pipeline](#6-stage-defensive-pipeline) • [Full Installation Guide](docs/INSTALL.md) • [Features & Tools](#features--included-tools) • [CLI Reference](#cli-reference) • [Troubleshooting](#troubleshooting)
+[Key Features](#key-features) • [Web UI Screenshots](#web-ui-screenshots) • [6-Stage Pipeline](#6-stage-defensive-pipeline) • [Quick Start](#quick-start) • [Installation Guide](docs/INSTALL.md) • [CLI Reference](#cli-reference)
 
 </div>
+
+---
+
+## Key Features
+
+- **Drag & Drop Browser Scanning (`Upload App`):** Drop any Android or iOS source `.zip` archive (up to **150 MB**) or individual config/source files directly into the Web UI. Extracts only scannable files with zip-slip & symlink blocking, auto-redacts secrets, and cleans up temp directories automatically.
+- **6-Stage Defensive AppSec Pipeline:** Every scan or upload flows cleanly through `Intake & Scope` → `Manifest & Config Audit` → `Static Source & Adapters` → `MASVS Checklist Mapping` → `Remediation Plan` → `Executive Report Export`, with clickable stage cards and in-session **Scan History** (`GET /api/history`).
+- **Built-in Android & iOS Static Engine (Zero External Dependencies):**
+  - **Android (`MG-001`–`MG-040`):** `AndroidManifest.xml`, `network_security_config.xml`, `build.gradle(.kts)`, `.properties`/`.env`, and `.kt`/`.java` (WebView safety, weak crypto, TLS trust-all, SQL concat, `PendingIntent`, `FLAG_SECURE`, `AndroidKeyStore`, JWT `alg=none`, `BiometricPrompt`, and integrity checks).
+  - **iOS (`IOS-001`–`IOS-011`):** `Info.plist`, `.entitlements`, `.swift`, and `.m` (ATS `NSAllowsArbitraryLoads`, `UIFileSharingEnabled`, custom URL schemes, `get-task-allow`, `NSLog`/`print` secrets, weak CommonCrypto, `UserDefaults` secrets, deprecated `UIWebView`, Keychain/`LAContext`, and hardcoded secrets).
+- **56-Control OWASP MASVS / MASTG Checklist:** Interactive **All / Android (38) / iOS (18)** coverage matrix mapping live findings to `PASS` / `FAIL` / `MANUAL` with clickable finding links jumping directly into the Remediation Inspector.
+- **Unified Defensive Static Adapters (`config/adapters.json`):** Auto-detects and runs `Semgrep CE`, `Gitleaks`, `Trivy FS` (vulnerabilities **and** misconfigurations), `OSV-Scanner`, and the built-in `Bash Hygiene Pack` via safe `exec.Command` (no shell injection).
+- **Hardened Loopback Web GUI (`127.0.0.1:8080`):** Obsidian glassmorphism dashboard with animated **Hardening Score Gauge (`A`–`F`)**, clickable KPI/MASVS domain filters, security response headers (`nosniff`, `DENY`, `no-referrer`), and `/` keyboard search shortcut.
+- **5 Export Formats & CI Gate:** ANSI Table, JSON, Markdown, **SARIF 2.1.0**, and standalone HTML (including checklist coverage tables & `--fail-on high|medium|low`).
+- **Privacy-First AI Advisor & Read-Only MCP Server:** Opt-in offline **Ollama** (or BYO `GEMINI_API_KEY` via `x-goog-api-key` header / `OPENAI_API_KEY`) with enhanced secret/Bearer/`AIza` redaction, plus a symlink-safe read-only `stdio` JSON-RPC 2.0 MCP server.
+
+---
+
+## Web UI Screenshots
+
+| Dashboard & Remediation Inspector | 6-Stage Pipeline & Scan History |
+| :---: | :---: |
+| ![AppSec Hunter Dashboard](assets/screenshots/dashboard.png) | ![AppSec Hunter Pipeline](assets/screenshots/pipeline.png) |
+
+| Drag & Drop App Upload (`150 MB`) | 56-Control Android & iOS Checklist |
+| :---: | :---: |
+| ![AppSec Hunter Upload App](assets/screenshots/upload.png) | ![AppSec Hunter Checklist](assets/screenshots/checklist.png) |
 
 ---
 
@@ -31,8 +56,6 @@ Launch one command on Linux, macOS, Windows, or Docker. Drag and drop your mobil
 
 ## 6-Stage Defensive Pipeline
 
-Every CLI scan or Web UI drag-and-drop upload runs automatically through a structured workflow:
-
 ```mermaid
 flowchart LR
   S1["1. Intake & Scope"] --> S2["2. Manifest & Config Audit"]
@@ -42,48 +65,22 @@ flowchart LR
   S5 --> S6["6. Executive Report Export"]
 ```
 
-- **Interactive `Pipeline` Tab** — displays completion status, metrics, and one-click navigation straight to each stage's findings/controls/exports.
-- **Session Scan History (`GET /api/history`)** — tracks recent scans and uploads inside the Web UI for quick score comparison.
-- **Clean, Lightweight Core** — no bloated companion container; runs entirely from a single zero-dependency Go binary (or minimal non-root Alpine Docker image).
-
 ---
 
-## Features & Included Tools
+## Static Engine & Adapter Coverage
 
-### 1. Built-in Static Engine (Android + iOS, Zero External Dependencies)
-
-| Target File | Checks (Rule IDs) |
-| :--- | :--- |
-| `AndroidManifest.xml` | `MG-001` `debuggable`, `MG-002` `usesCleartextTraffic`, `MG-003` `allowBackup`, `MG-006` missing `networkSecurityConfig`, `MG-007` exported components without permission, `MG-012` sensitive permissions |
-| `network_security_config.xml` | `MG-004` release `<base-config>` cleartext traffic, `MG-005` user-added CAs trusted in release |
-| `build.gradle` / `.kts` | `MG-008` `targetSdk < 34`, `MG-008-MIN` `minSdk < 23`, `MG-009` release `debuggable true`, `MG-010` `minifyEnabled false`, `MG-011` dynamic `+` deps |
-| `.properties` / `.env` | `MG-013` hardcoded credentials (auto-redacted), `MG-013-PH` placeholder warnings |
-| `*.kt` / `*.java` | `MG-020`–`MG-040` sensitive logs, world modes, `SharedPreferences`/`FLAG_SECURE`, WebView JS/bridge/file access, `ObjectInputStream`, `PendingIntent`, raw SQL concat, weak crypto/hashes, hardcoded `SecretKeySpec`, `Random`, `AndroidKeyStore`, TLS trust-all / hostname verifier / SSL `proceed()`, pinning, JWT `none`, `BiometricPrompt`, integrity checks |
-| `Info.plist` / `*.entitlements` | `IOS-001`–`IOS-005` ATS (`NSAllowsArbitraryLoads`, WebContent), `UIFileSharingEnabled`, custom URL schemes, `get-task-allow` |
-| `*.swift` / `*.m` | `IOS-006`–`IOS-011` `NSLog`/`print` secrets, weak CommonCrypto, `UserDefaults` secrets, `UIWebView`, Keychain/`LAContext`, hardcoded credentials |
-
-### 2. Integrated Defensive Tool Adapters (`config/adapters.json`)
-Auto-detected and executed safely via `exec.Command` (no shell interpolation):
-
-| Adapter | Category | Purpose |
+| Layer | Files / Tools | What It Checks |
 | :--- | :--- | :--- |
-| **Semgrep CE** | Source SAST | Static code analysis across Kotlin, Java, Swift, and XML |
-| **Gitleaks** | Secret Hygiene | Detects committed API keys, tokens, and secrets (`--redact`) |
-| **Trivy FS** | SCA & Misconfig | Scans lockfiles/configs for known CVEs and IaC issues |
-| **OSV-Scanner** | Dependency SCA | Google's vulnerability scanner backed by `osv.dev` |
-| **Bash Hygiene Pack** | CI Preflight | Built-in [`scripts/hygiene-check.sh`](scripts/hygiene-check.sh) checking `.gitignore` secret exclusions & network config presence |
-
-### 3. Web GUI & Platform Capabilities
-- **7-Tab Loopback Web GUI (`127.0.0.1:8080`):** `Dashboard`, `Upload App` (drag & drop `.zip` up to 150 MB), `Pipeline` (6 stages + Session History), `Checklist` (38 Android + 18 iOS controls), `Adapters`, `Config Check` (with sample presets), and `Exports`.
-- **5 Export Formats:** ANSI Table, JSON, Markdown, **SARIF 2.1.0**, and standalone HTML (with checklist coverage tables & `--fail-on high|medium|low` CI gate).
-- **Opt-in AI Remediation Advisor:** Offline **Ollama** default or BYO env keys (`GEMINI_API_KEY` / `OPENAI_API_KEY`) with secret redaction.
-- **Read-Only MCP Server:** `stdio` JSON-RPC 2.0 server with path-traversal protection.
+| **Android Config** | `AndroidManifest.xml`, `network_security_config.xml`, `build.gradle(.kts)`, `.properties`, `.env` | `debuggable`, cleartext HTTP, `allowBackup`, exported components, sensitive permissions, user CAs, `targetSdk`/`minSdk`, R8 minify, dynamic `+` deps, hardcoded secrets |
+| **Android Source** | `*.kt`, `*.java` | Sensitive logs, world-readable modes, `SharedPreferences`/`FLAG_SECURE`, WebView JS/bridge/file access, `ObjectInputStream`, `PendingIntent`, raw SQL concat, weak ciphers/hashes, hardcoded `SecretKeySpec`, `Random`, `AndroidKeyStore`, TLS trust-all, hostname verifier, SSL `proceed()`, pinning, JWT `none`, `BiometricPrompt`, integrity checks |
+| **iOS Config & Source** | `Info.plist`, `*.entitlements`, `*.swift`, `*.m` | ATS (`NSAllowsArbitraryLoads`, WebContent), `UIFileSharingEnabled`, custom URL schemes, `get-task-allow`, `NSLog`/`print` secrets, weak CommonCrypto, `UserDefaults` secrets, `UIWebView`, Keychain/`LAContext`, hardcoded secrets |
+| **Static Adapters** | `Semgrep CE`, `Gitleaks`, `Trivy FS`, `OSV-Scanner`, `Bash Hygiene Pack` | SAST across source files, committed secret scanning, dependency CVEs, Dockerfile/IaC misconfigurations, and `.gitignore` hygiene |
 
 ---
 
 ## Quick Start
 
-> For step-by-step instructions covering Linux, macOS, Windows, Docker, optional adapters, AI/Ollama, and MCP setup, see the **[Complete Installation Guide → `docs/INSTALL.md`](docs/INSTALL.md)**.
+> For full step-by-step instructions (Linux, macOS, Windows, Docker, optional adapters, AI/Ollama, and MCP), see **[`docs/INSTALL.md`](docs/INSTALL.md)**.
 
 ### Linux / macOS (One-Command Web UI)
 ```bash
@@ -94,9 +91,6 @@ bash ./scripts/install.sh
 
 # Launch the Web GUI & backend pipeline (http://127.0.0.1:8080)
 bash ./scripts/hub.sh gui
-
-# Or open the interactive hub menu (options 0–7)
-bash ./scripts/hub.sh
 ```
 
 ### Docker & Docker Compose
@@ -141,22 +135,23 @@ cd appsec-hunter
 appsec-hunter/
 ├── assets/
 │   ├── banner.svg                 # v0.6 repository banner
-│   └── demo.svg                   # Animated terminal walkthrough
+│   ├── demo.svg                   # Animated terminal walkthrough
+│   └── screenshots/               # Real Web UI screenshots (dashboard, pipeline, upload, checklist)
 ├── cmd/appsec-hunter/             # CLI entrypoint (v0.6.0)
 ├── config/adapters.json           # Declarative defensive adapter registry
 ├── docs/
 │   └── INSTALL.md                 # Complete public installation guide
 ├── examples/sample-android-app/   # Harmless fixture for instant testing
 ├── internal/
-│   ├── adapters/                  # Safe exec.Command orchestrator & JSON parsers
-│   ├── ai/                        # Opt-in Ollama / Gemini / OpenAI advisor
+│   ├── adapters/                  # Safe exec.Command orchestrator & JSON/Trivy misconfig parsers
+│   ├── ai/                        # Opt-in Ollama / Gemini (header key) / OpenAI advisor + redactor
 │   ├── checklist/                 # 56-control Android + iOS MASVS checklist engine
-│   ├── mcp/                       # Read-only stdio JSON-RPC 2.0 MCP server
+│   ├── mcp/                       # Symlink-safe read-only stdio JSON-RPC 2.0 MCP server
 │   ├── model/                     # Unified types, scoring, history & pipeline models
 │   ├── pipeline/                  # 6-stage defensive AppSec pipeline builder
 │   ├── report/                    # Table, JSON, Markdown, SARIF 2.1.0 & HTML exporters
 │   ├── scanner/                   # XML, Gradle, Kotlin/Java & iOS plist/Swift checks
-│   └── server/                    # Loopback Web GUI, /api/upload & /api/history
+│   └── server/                    # Hardened loopback Web GUI, /api/upload & /api/history
 ├── scripts/
 │   ├── hub.sh                     # Styled Linux/macOS interactive hub (0–7)
 │   ├── hub.ps1                    # Windows PowerShell hub (1–7)
@@ -176,7 +171,7 @@ appsec-hunter/
 | :--- | :--- |
 | `go: command not found` | Install Go 1.22+ (see [`docs/INSTALL.md`](docs/INSTALL.md)) or run via Docker. |
 | `permission denied` on `scripts/*.sh` | Run `chmod +x scripts/*.sh` or execute with `bash ./scripts/hub.sh`. |
-| Port `8080` already in use | Use another port: `./bin/appsec-hunter serve --port 9090` or `APPSEC_HUNTER_PORT=9090 bash ./scripts/hub.sh gui`. |
+| Port `8080` already in use | Run on another port: `./bin/appsec-hunter serve --port 9090` or `APPSEC_HUNTER_PORT=9090 bash ./scripts/hub.sh gui`. |
 | Adapters show `UNAVAILABLE` | Optional tools (`semgrep`, `gitleaks`, `trivy`, `osv-scanner`) are not required for the built-in engine. |
 | Windows blocks `.\scripts\hub.ps1` | Run `powershell -ExecutionPolicy Bypass -File .\scripts\hub.ps1`. |
 | `ollama unreachable` during `explain` | Start `ollama serve`, pull a model (`ollama pull qwen2.5-coder:7b`), or verify `OLLAMA_HOST`. |

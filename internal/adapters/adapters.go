@@ -127,6 +127,9 @@ func CheckAvailability(specs []Spec) []model.AdapterResult {
 
 func isInstalled(s Spec) bool {
 	if s.ID == "bash-hygiene" {
+		if len(s.Args) == 0 {
+			return false
+		}
 		if _, err := exec.LookPath("bash"); err != nil {
 			return false
 		}
@@ -344,6 +347,13 @@ func parseTrivy(engine string, raw []byte) []model.Finding {
 				Severity        string `json:"Severity"`
 				Title           string `json:"Title"`
 			} `json:"Vulnerabilities"`
+			Misconfigurations []struct {
+				ID         string `json:"ID"`
+				Title      string `json:"Title"`
+				Message    string `json:"Message"`
+				Resolution string `json:"Resolution"`
+				Severity   string `json:"Severity"`
+			} `json:"Misconfigurations"`
 		} `json:"Results"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -351,6 +361,7 @@ func parseTrivy(engine string, raw []byte) []model.Finding {
 	}
 	var out []model.Finding
 	idx := 1
+	mIdx := 1
 	for _, r := range doc.Results {
 		for _, v := range r.Vulnerabilities {
 			sev := model.SeverityLow
@@ -377,6 +388,32 @@ func parseTrivy(engine string, raw []byte) []model.Finding {
 				Weight:      weight,
 			})
 			idx++
+		}
+		for _, m := range r.Misconfigurations {
+			sev := model.SeverityLow
+			weight := 3
+			switch strings.ToUpper(m.Severity) {
+			case "CRITICAL", "HIGH":
+				sev, weight = model.SeverityHigh, 10
+			case "MEDIUM":
+				sev, weight = model.SeverityMedium, 6
+			}
+			fix := m.Resolution
+			if fix == "" {
+				fix = "Review and harden the flagged configuration."
+			}
+			out = append(out, model.Finding{
+				ID:          fmt.Sprintf("TVM-%03d", mIdx),
+				Severity:    sev,
+				Engine:      engine,
+				MASVS:       "MASVS-CODE",
+				Title:       fmt.Sprintf("%s: %s", m.ID, m.Title),
+				File:        r.Target,
+				Summary:     m.Message,
+				Remediation: fix,
+				Weight:      weight,
+			})
+			mIdx++
 		}
 	}
 	return out
