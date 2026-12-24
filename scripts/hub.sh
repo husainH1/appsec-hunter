@@ -7,9 +7,19 @@ BIN="${ROOT_DIR}/bin/appsec-hunter"
 DEFAULT_PROJECT="${APPSEC_HUNTER_PROJECT:-${ROOT_DIR}/examples/sample-android-app}"
 PORT="${APPSEC_HUNTER_PORT:-8080}"
 
+if [[ -t 1 && -z "${NO_COLOR:-}" ]]; then
+  C_RESET='\033[0m'
+  C_BOLD='\033[1m'
+  C_EMERALD='\033[38;5;49m'
+  C_CYAN='\033[38;5;44m'
+  C_DIM='\033[38;5;245m'
+else
+  C_RESET='' C_BOLD='' C_EMERALD='' C_CYAN='' C_DIM=''
+fi
+
 ensure_built() {
   if [[ ! -x "$BIN" ]]; then
-    echo "==> Building AppSec Hunter..."
+    echo -e "${C_CYAN}==> Building AppSec Hunter...${C_RESET}"
     (cd "$ROOT_DIR" && bash ./scripts/install.sh)
   fi
 }
@@ -29,7 +39,7 @@ run_action() {
       ;;
     3|gui|serve)
       ensure_built
-      echo "==> Opening Web GUI on http://127.0.0.1:${PORT} (target: ${target})"
+      echo -e "${C_EMERALD}==> Opening Web GUI on http://127.0.0.1:${PORT} ${C_DIM}(target: ${target})${C_RESET}"
       "$BIN" serve --project "$target" --port "$PORT"
       ;;
     4|export)
@@ -39,7 +49,7 @@ run_action() {
       "$BIN" scan "$target" --format markdown --out "${ROOT_DIR}/reports/report.md"
       "$BIN" scan "$target" --format sarif --out "${ROOT_DIR}/reports/report.sarif"
       "$BIN" scan "$target" --format html --out "${ROOT_DIR}/reports/report.html"
-      echo "[OK] Reports saved under ${ROOT_DIR}/reports/"
+      echo -e "${C_EMERALD}[OK] Reports saved under ${ROOT_DIR}/reports/${C_RESET}"
       ;;
     5|adapters)
       ensure_built
@@ -52,8 +62,11 @@ run_action() {
     7|docker)
       (cd "$ROOT_DIR" && docker build -t appsec-hunter:local . && docker run --rm appsec-hunter:local scan /app/examples/sample-android-app --no-color)
       ;;
+    8|mobile-lab|lab)
+      (cd "$ROOT_DIR" && docker compose --profile mobile-lab build mobile-lab && docker compose --profile mobile-lab run --rm mobile-lab)
+      ;;
     0|q|exit)
-      echo "Bye!"
+      echo -e "${C_DIM}Bye!${C_RESET}"
       exit 0
       ;;
     *)
@@ -70,19 +83,21 @@ fi
 
 while true; do
   echo
-  echo "=============================================="
-  echo "  AppSec Hunter — Unified Defensive Hub"
-  echo "  Target: ${DEFAULT_PROJECT}"
-  echo "=============================================="
-  echo "  1) Environment Doctor (check tools & adapters)"
-  echo "  2) Run Unified CLI Scan"
-  echo "  3) Launch Local Web GUI (http://127.0.0.1:${PORT})"
-  echo "  4) Export All Reports (JSON / MD / SARIF / HTML)"
-  echo "  5) List Defensive Tool Adapters"
-  echo "  6) Start Read-Only MCP Server (stdio)"
-  echo "  7) Build & Smoke-Test Docker Image"
-  echo "  0) Exit"
-  echo "=============================================="
-  read -r -p "Select option [0-7]: " choice
+  echo -e "${C_CYAN}╭────────────────────────────────────────────────────────╮${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_BOLD}${C_EMERALD}APPSEC HUNTER v0.3${C_RESET}  ${C_DIM}• Unified Android Security Hub${C_RESET}   ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}├────────────────────────────────────────────────────────┤${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_DIM}Target:${C_RESET} ${DEFAULT_PROJECT}"
+  echo -e "${C_CYAN}├────────────────────────────────────────────────────────┤${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}1)${C_RESET} Environment Doctor   ${C_DIM}(core + adapters + mobile-lab)${C_RESET} ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}2)${C_RESET} Run Unified CLI Scan ${C_DIM}(OWASP MASVS v2.1 + adapters)${C_RESET} ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}3)${C_RESET} Launch Web GUI       ${C_DIM}(http://127.0.0.1:${PORT})${C_RESET}         ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}4)${C_RESET} Export All Reports   ${C_DIM}(JSON / MD / SARIF / HTML)${C_RESET}     ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}5)${C_RESET} List Static Adapters ${C_DIM}(Semgrep, Gitleaks, Trivy...)${C_RESET}  ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}6)${C_RESET} Read-Only MCP Server ${C_DIM}(stdio JSON-RPC 2.0)${C_RESET}           ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_EMERALD}7)${C_RESET} Core Docker Smoke    ${C_DIM}(non-root Alpine image)${C_RESET}        ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_CYAN}8)${C_RESET} Mobile Lab Container ${C_DIM}(Frida, Objection, Apktool...)${C_RESET} ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_DIM}0)${C_RESET} Exit                                                  ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}╰────────────────────────────────────────────────────────╯${C_RESET}"
+  read -r -p "Select option [0-8]: " choice
   run_action "$choice" "$DEFAULT_PROJECT"
 done

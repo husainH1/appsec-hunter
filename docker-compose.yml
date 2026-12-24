@@ -15,3 +15,16 @@ services:
     volumes:
       - .:/workspace:ro
     command: ["scan", "/workspace/examples/sample-android-app", "--no-color"]
+
+  mobile-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile.mobile-lab
+    image: appsec-hunter-mobile-lab:local
+    profiles: ["mobile-lab"]
+    network_mode: host
+    stdin_open: true
+    tty: true
+    volumes:
+      - ./reports:/root/reports
+

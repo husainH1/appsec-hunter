@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io/fs"
 	"net/http"
+	"os/exec"
 	"sort"
 	"sync"
 	"time"
@@ -97,6 +98,10 @@ func (s *Server) Handler() http.Handler {
 
 	mux.HandleFunc("/api/adapters", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, adapters.CheckAvailability(s.specs))
+	})
+
+	mux.HandleFunc("/api/mobile-lab", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, http.StatusOK, checkMobileLabTools())
 	})
 
 	mux.HandleFunc("/api/check-snippet", func(w http.ResponseWriter, r *http.Request) {
@@ -217,4 +222,34 @@ func writeJSON(w http.ResponseWriter, code int, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(code)
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+type mobileLabTool struct {
+	Name        string `json:"name"`
+	Category    string `json:"category"`
+	Description string `json:"description"`
+	Installed   bool   `json:"installed"`
+	Path        string `json:"path,omitempty"`
+}
+
+func checkMobileLabTools() []mobileLabTool {
+	catalog := []mobileLabTool{
+		{Name: "adb", Category: "Device & Shell", Description: "Android Debug Bridge for USB & wireless device connections."},
+		{Name: "apktool", Category: "APK & Static", Description: "Decode and inspect APK resources, manifests, and smali structure."},
+		{Name: "jadx", Category: "APK & Static", Description: "Decompile DEX/APK bytecode into readable Java/Kotlin source."},
+		{Name: "aapt", Category: "APK & Static", Description: "Inspect APK package metadata, permissions, and resource tables."},
+		{Name: "apksigner", Category: "APK & Static", Description: "Verify APK v1–v4 digital signatures and signing certificates."},
+		{Name: "zipalign", Category: "APK & Static", Description: "Check APK archive alignment for Android runtime safety."},
+		{Name: "frida", Category: "Dynamic & Runtime", Description: "Dynamic instrumentation toolkit for authorized runtime inspection."},
+		{Name: "objection", Category: "Dynamic & Runtime", Description: "Runtime mobile exploration toolkit powered by Frida."},
+		{Name: "drozer", Category: "Dynamic & Runtime", Description: "Android IPC & exported component security assessment framework."},
+		{Name: "fridadownloader", Category: "Dynamic & Runtime", Description: "Helper utility to fetch matching frida-server binaries."},
+	}
+	for i := range catalog {
+		if p, err := exec.LookPath(catalog[i].Name); err == nil {
+			catalog[i].Installed = true
+			catalog[i].Path = p
+		}
+	}
+	return catalog
 }

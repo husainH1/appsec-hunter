@@ -3,94 +3,478 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AppSec Hunter — Local Security Orchestrator</title>
+  <title>AppSec Hunter v0.3 — Android Security Command Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2L20 5.4V11.8C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.8V5.4L12 2Z' stroke='%2300e5a0' stroke-width='2' fill='%230a1222'/%3E%3Cpath d='M8.7 12.2L11 14.5L15.6 9.6' stroke='%2322d3ee' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
-      --bg: #070b14; --card: #0f172a; --content: #0b1220; --border: #1e293b;
-      --fg: #f1f5f9; --muted: #94a3b8; --primary: #00e5a0; --primary-fg: #041311;
-      --accent: #38bdf8; --warn: #fbbf24; --err: #f87171; --ok: #00e5a0;
+      --bg: #04070f;
+      --bg-elev: #0a1120;
+      --card: rgba(13, 21, 38, 0.88);
+      --card-solid: #0d1526;
+      --content: #080e1b;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --fg: #f1f5f9;
+      --fg-soft: #cbd5e1;
+      --muted: #8b9bb4;
+      --primary: #00e5a0;
+      --primary-dim: rgba(0, 229, 160, 0.13);
+      --primary-fg: #031510;
+      --cyan: #22d3ee;
+      --accent: #38bdf8;
+      --accent-dim: rgba(56, 189, 248, 0.13);
+      --violet: #a78bfa;
+      --warn: #fbbf24;
+      --warn-dim: rgba(251, 191, 36, 0.13);
+      --err: #f87171;
+      --err-dim: rgba(248, 113, 113, 0.13);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
     }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
-    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
-    .wrap { max-width: 1260px; margin: 0 auto; padding: 20px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
-    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
-    h1 { margin: 0; font-size: 22px; }
-    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
-    .btn { padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--content); color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer; }
-    .btn:hover { border-color: var(--primary); }
-    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
-    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border); }
-    .tab.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
-    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; }
-    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
-    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
-    .finding { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--content); cursor: pointer; margin-bottom: 8px; }
-    .finding.active { border-color: var(--primary); }
-    .sev { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid transparent; }
-    .sev.HIGH { color: var(--err); border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.12); }
-    .sev.MEDIUM { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.12); }
-    .sev.LOW, .sev.INFO { color: var(--accent); border-color: rgba(56,189,248,.35); background: rgba(56,189,248,.12); }
-    .sev.PASS { color: var(--ok); border-color: rgba(0,229,160,.35); background: rgba(0,229,160,.12); }
-    pre { background: #050810; border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12px; }
-    input, select, textarea { background: var(--content); border: 1px solid var(--border); color: var(--fg); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
-    .hidden { display: none; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background:
+        radial-gradient(900px 420px at 8% -4%, rgba(56, 189, 248, 0.13), transparent 62%),
+        radial-gradient(760px 420px at 94% 0%, rgba(0, 229, 160, 0.11), transparent 60%),
+        linear-gradient(180deg, #04070f 0%, #060b16 100%);
+      color: var(--fg);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.035) 1px, transparent 1px);
+      background-size: 42px 42px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Monaco, Consolas, monospace; }
+    .wrap { position: relative; z-index: 1; max-width: 1340px; margin: 0 auto; padding: 22px 20px 44px; }
+
+    /* Surfaces */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: var(--shadow);
+    }
+    .subcard {
+      background: var(--content);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px;
+      transition: border-color .18s ease, transform .18s ease, background .18s ease;
+    }
+    .subcard:hover { border-color: var(--border-strong); }
+
+    /* Top Command Header */
+    .topbar {
+      padding: 18px 20px 14px;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      border-color: rgba(0, 229, 160, 0.16);
+    }
+    .topbar-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .logo-box {
+      width: 46px; height: 46px; border-radius: 13px;
+      background: linear-gradient(135deg, rgba(0, 229, 160, 0.18), rgba(56, 189, 248, 0.18));
+      border: 1px solid rgba(0, 229, 160, 0.35);
+      display: grid; place-items: center; flex-shrink: 0;
+      box-shadow: 0 0 24px rgba(0, 229, 160, 0.16);
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex; align-items: center; gap: 9px; flex-wrap: wrap;
+    }
+    .brand-grad {
+      background: linear-gradient(90deg, #f8fafc 0%, #22d3ee 65%, #00e5a0 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .ver-pill {
+      font-size: 11px; font-weight: 700; color: var(--primary);
+      background: var(--primary-dim); border: 1px solid rgba(0, 229, 160, 0.36);
+      padding: 2px 9px; border-radius: 999px; letter-spacing: .04em;
+    }
+    .meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .live-dot {
+      display: inline-flex; align-items: center; gap: 6px;
+      color: var(--primary); font-weight: 600;
+    }
+    .live-dot::before {
+      content: ""; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--primary); box-shadow: 0 0 0 0 rgba(0, 229, 160, 0.55);
+      animation: pulse 2.2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(0, 229, 160, 0.55); }
+      70% { box-shadow: 0 0 0 7px rgba(0, 229, 160, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(0, 229, 160, 0); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 9px 14px; border-radius: var(--radius-sm);
+      border: 1px solid var(--border); background: var(--content);
+      color: var(--fg); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .16s ease; white-space: nowrap;
+    }
+    .btn:hover { border-color: rgba(0, 229, 160, 0.45); background: #0d1629; }
+    .btn:disabled { opacity: 0.6; cursor: wait; }
+    .btn-primary {
+      background: linear-gradient(135deg, #00e5a0 0%, #14d8d4 100%);
+      color: var(--primary-fg); border-color: transparent;
+      box-shadow: 0 6px 20px rgba(0, 229, 160, 0.24);
+    }
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: linear-gradient(135deg, #0ff0ad 0%, #22e3e0 100%);
+      color: var(--primary-fg);
+      transform: translateY(-1px);
+      border-color: transparent;
+      box-shadow: 0 8px 24px rgba(0, 229, 160, 0.34);
+    }
+    .btn-sm { padding: 5px 10px; font-size: 11.5px; border-radius: 8px; }
+    .btn svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+    /* Tabs */
+    .tabs {
+      display: flex; gap: 6px; overflow-x: auto;
+      padding-top: 13px; margin-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .tab {
+      display: inline-flex; align-items: center; gap: 7px;
+      padding: 8px 13px; border-radius: 10px;
+      border: 1px solid transparent; background: transparent;
+      color: var(--muted); font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all .16s ease; white-space: nowrap;
+    }
+    .tab:hover { color: var(--fg); background: rgba(148, 163, 184, 0.07); }
+    .tab.active {
+      color: var(--primary); background: var(--primary-dim);
+      border-color: rgba(0, 229, 160, 0.32);
+    }
+    .tab-count {
+      font-size: 10.5px; font-weight: 700; padding: 1px 7px;
+      border-radius: 999px; background: rgba(148, 163, 184, 0.14); color: var(--fg-soft);
+    }
+    .tab.active .tab-count { background: rgba(0, 229, 160, 0.2); color: var(--primary); }
+
+    /* Dashboard hero strip */
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      gap: 16px;
+      margin: 16px 0;
+    }
+    @media (max-width: 960px) { .hero-grid { grid-template-columns: 1fr; } }
+
+    .gauge-card { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; }
+    .gauge-wrap { position: relative; width: 156px; height: 156px; display: grid; place-items: center; }
+    .gauge-wrap svg { transform: rotate(-90deg); width: 156px; height: 156px; }
+    .gauge-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .gauge-score { font-size: 38px; font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
+    .gauge-of { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .grade-pill {
+      font-size: 11.5px; font-weight: 800; padding: 3px 12px; border-radius: 999px;
+      letter-spacing: 0.06em; border: 1px solid transparent;
+    }
+
+    .right-hero { display: flex; flex-direction: column; gap: 14px; justify-content: space-between; }
+    .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+    .kpi {
+      background: var(--content); border: 1px solid var(--border); border-radius: 13px;
+      padding: 13px 14px; cursor: pointer; text-align: left;
+      transition: all .16s ease; position: relative; overflow: hidden;
+    }
+    .kpi::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2.5px;
+      background: var(--kpi-color, var(--primary)); opacity: 0.7;
+    }
+    .kpi:hover { transform: translateY(-2px); border-color: var(--kpi-color, var(--border-strong)); }
+    .kpi.selected { border-color: var(--kpi-color, var(--primary)); box-shadow: 0 0 0 1px var(--kpi-color, var(--primary)) inset; }
+    .kpi-label { font-size: 11.5px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .kpi-val { font-size: 30px; font-weight: 800; margin-top: 4px; color: var(--kpi-color, var(--fg)); line-height: 1.1; }
+    .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* MASVS Domain Bars */
+    .domains-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .domain-chip {
+      background: var(--content); border: 1px solid var(--border); border-radius: 11px;
+      padding: 10px 12px; cursor: pointer; transition: all .16s ease;
+    }
+    .domain-chip:hover { border-color: var(--border-strong); }
+    .domain-chip.selected { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    .domain-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 6px; }
+    .bar-track { height: 6px; border-radius: 999px; background: rgba(148, 163, 184, 0.14); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width .45s ease; }
+
+    /* Main Split */
+    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .findings-scroll { max-height: 620px; overflow-y: auto; padding-right: 4px; }
+    .findings-scroll::-webkit-scrollbar { width: 6px; }
+    .findings-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+
+    .finding {
+      padding: 12px 13px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--content);
+      cursor: pointer; margin-bottom: 8px; transition: all .15s ease;
+    }
+    .finding:hover { border-color: var(--border-strong); background: #0c1426; }
+    .finding.active {
+      border-color: rgba(0, 229, 160, 0.55);
+      background: linear-gradient(90deg, rgba(0, 229, 160, 0.08), var(--content) 55%);
+    }
+
+    .sev {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 10.5px; font-weight: 800; padding: 2px 9px;
+      border-radius: 999px; border: 1px solid transparent; letter-spacing: .04em;
+    }
+    .sev.HIGH { color: var(--err); border-color: rgba(248,113,113,.38); background: var(--err-dim); }
+    .sev.MEDIUM { color: var(--warn); border-color: rgba(251,191,36,.38); background: var(--warn-dim); }
+    .sev.LOW, .sev.INFO { color: var(--accent); border-color: rgba(56,189,248,.38); background: var(--accent-dim); }
+    .sev.PASS, .sev.READY, .sev.OK { color: var(--primary); border-color: rgba(0,229,160,.38); background: var(--primary-dim); }
+    .sev.OPT { color: var(--muted); border-color: rgba(148,163,184,.28); background: rgba(148,163,184,.08); }
+
+    /* Inspector */
+    .inspector { position: sticky; top: 138px; }
+    .code-head {
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+      margin: 12px 0 4px;
+    }
+    pre {
+      margin: 0;
+      background: #040811;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 13px;
+      overflow-x: auto;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--fg-soft);
+    }
+    pre.diff-old { border-left: 3px solid var(--err); background: rgba(248, 113, 113, 0.06); }
+    pre.diff-new { border-left: 3px solid var(--primary); background: rgba(0, 229, 160, 0.06); }
+    .fix-box {
+      margin-top: 12px;
+      font-size: 13px;
+      background: rgba(56, 189, 248, 0.06);
+      border: 1px solid rgba(56, 189, 248, 0.24);
+      padding: 12px 14px;
+      border-radius: 11px;
+      color: var(--fg-soft);
+    }
+
+    input, select, textarea {
+      background: var(--content); border: 1px solid var(--border);
+      color: var(--fg); border-radius: 10px; padding: 8px 11px; font-size: 13px;
+      outline: none; transition: border-color .15s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: rgba(0, 229, 160, 0.55); }
     .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-    .adapters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+    .sub { color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+    .section-mt { margin-top: 16px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+    .cmd-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: #040811; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 12px; margin-top: 8px;
+    }
+    .cmd-row code { font-size: 12px; color: #a7f3d0; overflow-x: auto; white-space: nowrap; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; z-index: 50;
+      background: #0d1a2e; border: 1px solid rgba(0, 229, 160, 0.45);
+      color: var(--fg); padding: 10px 16px; border-radius: 11px;
+      font-size: 13px; font-weight: 600; box-shadow: 0 12px 32px rgba(0,0,0,.5);
+      opacity: 0; transform: translateY(10px); pointer-events: none;
+      transition: all .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .spin { animation: spin .9s linear infinite; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+    .foot {
+      text-align: center; color: var(--muted); font-size: 12px; margin-top: 26px;
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
+    }
+    .foot a { color: var(--accent); text-decoration: none; }
+    .foot a:hover { text-decoration: underline; }
+    .chip-clear {
+      font-size: 11px; padding: 3px 9px; border-radius: 999px;
+      border: 1px solid rgba(34,211,238,.35); background: rgba(34,211,238,.1);
+      color: var(--cyan); cursor: pointer; font-weight: 600;
+    }
+    .empty-state { padding: 34px 14px; text-align: center; color: var(--muted); font-size: 13px; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="card">
-      <header>
-        <div>
-          <h1>AppSec Hunter <span class="mono" style="font-size:12px;color:var(--primary);border:1px solid var(--primary);padding:2px 8px;border-radius:999px;vertical-align:middle;">Defensive Orchestrator</span></h1>
-          <div id="targetLabel" class="sub mono">Loading target...</div>
+    <!-- Top Command Bar -->
+    <div class="card topbar">
+      <div class="topbar-row">
+        <div class="brand">
+          <div class="logo-box" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2L20 5.4V11.8C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.8V5.4L12 2Z" stroke="#00e5a0" stroke-width="2" fill="rgba(0,229,160,0.12)"/>
+              <path d="M8.7 12.2L11 14.5L15.6 9.6" stroke="#22d3ee" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div style="min-width:0;">
+            <h1 class="brand-title">
+              <span class="brand-grad">AppSec Hunter</span>
+              <span id="verBadge" class="ver-pill mono">v0.3.0</span>
+            </h1>
+            <div class="meta-line mono">
+              <span class="live-dot">Loopback Only</span>
+              <span>•</span>
+              <span id="targetLabel" style="overflow:hidden;text-overflow:ellipsis;max-width:460px;">Loading target...</span>
+              <span id="scanTime" style="color:var(--muted);"></span>
+            </div>
+          </div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
-          <button class="btn" onclick="window.open('/api/export/html','_blank')">HTML Report</button>
-          <button class="btn btn-primary" onclick="rescan()">Run Unified Scan</button>
+          <button class="btn" onclick="window.open('/api/export/html','_blank')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            HTML Report
+          </button>
+          <button id="rescanBtn" class="btn btn-primary" onclick="rescan()">
+            <svg id="rescanIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            Run Unified Scan
+          </button>
         </div>
-      </header>
-      <div class="tabs">
-        <button class="btn tab active" data-tab="dash" onclick="showTab('dash')">Dashboard</button>
-        <button class="btn tab" data-tab="adapters" onclick="showTab('adapters')">Adapters</button>
-        <button class="btn tab" data-tab="checker" onclick="showTab('checker')">Quick Config Check</button>
-        <button class="btn tab" data-tab="export" onclick="showTab('export')">Exports</button>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="dash" onclick="showTab('dash')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          Dashboard
+          <span id="cntFindings" class="tab-count mono">0</span>
+        </button>
+        <button class="tab" data-tab="adapters" onclick="showTab('adapters')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66 4.24 4.24M2 12h6m8 0h6"/></svg>
+          Static Adapters
+          <span id="cntAdapters" class="tab-count mono">0</span>
+        </button>
+        <button class="tab" data-tab="lab" onclick="showTab('lab')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+          Mobile Lab
+          <span id="cntLab" class="tab-count mono">0/10</span>
+        </button>
+        <button class="tab" data-tab="checker" onclick="showTab('checker')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Quick Config Check
+        </button>
+        <button class="tab" data-tab="export" onclick="showTab('export')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Exports
+        </button>
       </div>
     </div>
 
+    <!-- TAB 1: DASHBOARD -->
     <div id="tab-dash">
-      <div class="kpis">
-        <div class="card"><div class="sub">Hardening Score</div><div id="kScore" class="kpi-val mono">--</div></div>
-        <div class="card"><div class="sub">High</div><div id="kHigh" class="kpi-val mono" style="color:var(--err)">0</div></div>
-        <div class="card"><div class="sub">Medium</div><div id="kMed" class="kpi-val mono" style="color:var(--warn)">0</div></div>
-        <div class="card"><div class="sub">Low / Info</div><div id="kLow" class="kpi-val mono" style="color:var(--accent)">0</div></div>
-        <div class="card"><div class="sub">Pass</div><div id="kPass" class="kpi-val mono" style="color:var(--ok)">0</div></div>
+      <div class="hero-grid">
+        <div class="card gauge-card">
+          <div class="sub" style="font-weight:700;text-transform:uppercase;letter-spacing:.06em;font-size:11px;">Hardening Score</div>
+          <div class="gauge-wrap">
+            <svg viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="rgba(148,163,184,0.14)" stroke-width="10"/>
+              <circle id="gaugeRing" cx="60" cy="60" r="50" fill="none" stroke="#00e5a0" stroke-width="10" stroke-linecap="round"
+                stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .65s ease, stroke .3s ease;"/>
+            </svg>
+            <div class="gauge-center">
+              <div id="kScore" class="gauge-score mono">--</div>
+              <div class="gauge-of mono">OUT OF 100</div>
+            </div>
+          </div>
+          <span id="gradeBadge" class="grade-pill mono">READY</span>
+        </div>
+
+        <div class="card right-hero">
+          <div class="kpis">
+            <button class="kpi" data-sev="HIGH" style="--kpi-color:var(--err)" onclick="quickFilterSev('HIGH')">
+              <div class="kpi-label">High Risk</div>
+              <div id="kHigh" class="kpi-val mono">0</div>
+              <div class="kpi-sub">Click to filter</div>
+            </button>
+            <button class="kpi" data-sev="MEDIUM" style="--kpi-color:var(--warn)" onclick="quickFilterSev('MEDIUM')">
+              <div class="kpi-label">Medium</div>
+              <div id="kMed" class="kpi-val mono">0</div>
+              <div class="kpi-sub">Click to filter</div>
+            </button>
+            <button class="kpi" data-sev="LOW" style="--kpi-color:var(--accent)" onclick="quickFilterSev('LOW')">
+              <div class="kpi-label">Low / Info</div>
+              <div id="kLow" class="kpi-val mono">0</div>
+              <div class="kpi-sub">Click to filter</div>
+            </button>
+            <button class="kpi" data-sev="PASS" style="--kpi-color:var(--primary)" onclick="quickFilterSev('PASS')">
+              <div class="kpi-label">Passed</div>
+              <div id="kPass" class="kpi-val mono">0</div>
+              <div class="kpi-sub">Hardened checks</div>
+            </button>
+          </div>
+          <div>
+            <div class="row" style="margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:700;color:var(--fg-soft);letter-spacing:.03em;">OWASP MASVS v2.1 Domain Health</span>
+              <span id="domainClearWrap"></span>
+            </div>
+            <div id="domainBars" class="domains-grid"></div>
+          </div>
+        </div>
       </div>
 
       <div class="grid-2">
         <div class="card">
           <div class="row" style="margin-bottom:12px;">
-            <strong>Findings</strong>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <strong style="font-size:15px;">Security Findings</strong>
+              <span id="filteredBadge" class="ver-pill mono" style="color:var(--accent);background:var(--accent-dim);border-color:rgba(56,189,248,.3);">0 shown</span>
+            </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-              <select id="sevFilter" onchange="renderFindings()">
+              <select id="sevFilter" onchange="syncFilterUI();renderFindings()">
                 <option value="ALL">All Severities</option>
                 <option value="HIGH">High</option>
                 <option value="MEDIUM">Medium</option>
                 <option value="LOW">Low / Info</option>
                 <option value="PASS">Pass</option>
               </select>
-              <input id="q" type="text" placeholder="Search findings..." oninput="renderFindings()" />
+              <input id="q" type="text" placeholder="Search ID, file, rule... ( / )" oninput="renderFindings()" />
             </div>
           </div>
-          <div id="findingsList"></div>
+          <div id="findingsList" class="findings-scroll"></div>
         </div>
-        <div class="card">
-          <div class="row" style="margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;">
-            <strong>Remediation Details</strong>
+
+        <div class="card inspector">
+          <div class="row" style="margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+            <strong style="font-size:15px;">Remediation Inspector</strong>
             <span id="dBadge"></span>
           </div>
           <div id="detail"></div>
@@ -98,67 +482,156 @@
       </div>
     </div>
 
-    <div id="tab-adapters" class="hidden" style="margin-top:16px;">
+    <!-- TAB 2: ADAPTERS -->
+    <div id="tab-adapters" class="hidden section-mt">
       <div class="card">
-        <strong>Integrated Defensive Tool Adapters</strong>
-        <div class="sub">Only safe source-code, dependency SCA, secret-hygiene, and config linters are integrated. Customize <span class="mono">config/adapters.json</span> to add more CI-safe JSON adapters.</div>
-        <div id="adapterCards" class="adapters-grid"></div>
+        <div class="row">
+          <div>
+            <strong style="font-size:16px;">Integrated Defensive Static Adapters</strong>
+            <div class="sub">Auto-detected open-source SAST, secret-hygiene, SCA, and preflight checks. Customize <span class="mono" style="color:var(--cyan);">config/adapters.json</span> to add more JSON linters.</div>
+          </div>
+          <button class="btn btn-sm" onclick="loadResults()">Refresh Status</button>
+        </div>
+        <div id="adapterCards" class="cards-grid"></div>
       </div>
     </div>
 
-    <div id="tab-checker" class="hidden" style="margin-top:16px;">
+    <!-- TAB 3: MOBILE LAB -->
+    <div id="tab-lab" class="hidden section-mt">
+      <div class="card">
+        <div class="row">
+          <div>
+            <strong style="font-size:16px;">Optional Mobile Security Lab <span class="ver-pill mono" style="margin-left:6px;">mobile-lab profile</span></strong>
+            <div class="sub">Ubuntu 24.04 companion environment adapted from <span class="mono">mateofumis/mobile-pentesting-setup</span> (Apache-2.0) for authorized APK inspection &amp; OWASP MASTG runtime testing.</div>
+          </div>
+          <button class="btn btn-sm" onclick="loadMobileLab()">Recheck Local Tools</button>
+        </div>
+
+        <div class="subcard" style="margin-top:14px;">
+          <div style="font-size:12px;font-weight:700;color:var(--fg-soft);margin-bottom:4px;">Launch Commands</div>
+          <div class="cmd-row">
+            <code class="mono">bash ./scripts/hub.sh mobile-lab</code>
+            <button class="btn btn-sm" onclick="copyText('bash ./scripts/hub.sh mobile-lab')">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <code class="mono">docker compose --profile mobile-lab build mobile-lab &amp;&amp; docker compose --profile mobile-lab run --rm mobile-lab</code>
+            <button class="btn btn-sm" onclick="copyText('docker compose --profile mobile-lab build mobile-lab && docker compose --profile mobile-lab run --rm mobile-lab')">Copy</button>
+          </div>
+          <div class="cmd-row">
+            <code class="mono">.\scripts\hub.ps1 -Action mobile-lab</code>
+            <button class="btn btn-sm" onclick="copyText('.\\scripts\\hub.ps1 -Action mobile-lab')">Copy</button>
+          </div>
+        </div>
+
+        <div id="labCards" class="cards-grid"></div>
+      </div>
+    </div>
+
+    <!-- TAB 4: QUICK CONFIG CHECK -->
+    <div id="tab-checker" class="hidden section-mt">
       <div class="grid-2">
         <div class="card">
           <div class="row" style="margin-bottom:10px;">
-            <strong>Paste Source Config Snippet</strong>
-            <select id="chkKind">
-              <option value="manifest">AndroidManifest.xml</option>
-              <option value="network">network_security_config.xml</option>
-              <option value="gradle">build.gradle(.kts)</option>
-            </select>
+            <strong style="font-size:15px;">Live Config Snippet Analyzer</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="chkKind" onchange="loadSampleSnippet()">
+                <option value="manifest">AndroidManifest.xml</option>
+                <option value="network">network_security_config.xml</option>
+                <option value="gradle">build.gradle(.kts)</option>
+              </select>
+              <button class="btn btn-sm" onclick="loadSampleSnippet()">Load Sample</button>
+            </div>
           </div>
-          <textarea id="chkText" rows="12" style="width:100%;" class="mono" placeholder="Paste XML or Gradle content..."></textarea>
-          <div style="margin-top:10px;">
+          <textarea id="chkText" rows="14" style="width:100%;" class="mono" placeholder="Paste Android XML or Gradle content to audit instantly..."></textarea>
+          <div class="row" style="margin-top:12px;">
+            <span class="sub">Runs locally via <span class="mono">POST /api/check-snippet</span></span>
             <button class="btn btn-primary" onclick="checkSnippet()">Analyze Snippet</button>
           </div>
         </div>
         <div class="card">
-          <div class="row" style="margin-bottom:10px;">
-            <strong>Snippet Findings</strong>
-            <span id="chkScore" class="mono sub">Ready</span>
+          <div class="row" style="margin-bottom:12px;border-bottom:1px solid var(--border);padding-bottom:10px;">
+            <strong style="font-size:15px;">Snippet Audit Output</strong>
+            <span id="chkScore" class="ver-pill mono">Ready</span>
           </div>
-          <div id="chkOut"></div>
+          <div id="chkOut"><div class="empty-state">Paste a config or click <strong>Load Sample</strong>, then run <strong>Analyze Snippet</strong>.</div></div>
         </div>
       </div>
     </div>
 
-    <div id="tab-export" class="hidden" style="margin-top:16px;">
+    <!-- TAB 5: EXPORTS -->
+    <div id="tab-export" class="hidden section-mt">
       <div class="card">
-        <div class="row" style="margin-bottom:10px;">
-          <strong>Download / Preview Reports</strong>
+        <div class="row" style="margin-bottom:12px;">
+          <div>
+            <strong style="font-size:16px;">Export &amp; Share Audit Reports</strong>
+            <div class="sub">Preview, copy, or download scan output in CI-friendly formats.</div>
+          </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <button class="btn" onclick="loadExport('json')">JSON</button>
-            <button class="btn" onclick="loadExport('md')">Markdown</button>
-            <button class="btn" onclick="loadExport('sarif')">SARIF 2.1.0</button>
+            <button class="btn btn-sm" onclick="loadExport('json')">JSON</button>
+            <button class="btn btn-sm" onclick="loadExport('md')">Markdown</button>
+            <button class="btn btn-sm" onclick="loadExport('sarif')">SARIF 2.1.0</button>
+            <button class="btn btn-sm" onclick="window.open('/api/export/html','_blank')">Open HTML</button>
+            <button class="btn btn-sm" onclick="copyExport()">Copy</button>
+            <button class="btn btn-primary btn-sm" onclick="downloadExport()">Download</button>
           </div>
         </div>
-        <pre id="expOut" class="mono"></pre>
+        <pre id="expOut" class="mono" style="max-height:540px;"></pre>
       </div>
+    </div>
+
+    <div class="foot">
+      <span>AppSec Hunter • Maintained by <a href="https://github.com/husainH1/appsec-hunter" target="_blank" rel="noreferrer">@husainH1</a></span>
+      <span>•</span>
+      <span>Bound strictly to loopback for local security</span>
+      <span>•</span>
+      <span>Press <span class="mono" style="color:var(--fg-soft);">/</span> to search findings</span>
     </div>
   </div>
 
+  <div id="toast" class="toast"></div>
+
   <script>
-    let STATE = { findings: [], adapters: [], summary: {} };
+    let STATE = { findings: [], adapters: [], domains: {}, summary: {} };
+    let LAB_TOOLS = [];
     let SELECTED = null;
+    let DOMAIN_FILTER = '';
+    let CURRENT_EXPORT_FMT = 'json';
+    let CURRENT_EXPORT_TEXT = '';
+
+    const SAMPLES = {
+      manifest: `<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <uses-permission android:name="android.permission.READ_SMS" />\n  <application\n    android:debuggable="true"\n    android:allowBackup="true"\n    android:usesCleartextTraffic="true">\n    <activity android:name=".ExportedSecretActivity" android:exported="true" />\n  </application>\n</manifest>`,
+      network: `<network-security-config>\n  <base-config cleartextTrafficPermitted="true">\n    <trust-anchors>\n      <certificates src="system" />\n      <certificates src="user" />\n    </trust-anchors>\n  </base-config>\n</network-security-config>`,
+      gradle: `android {\n  defaultConfig {\n    minSdkVersion 21\n    targetSdkVersion 32\n  }\n  buildTypes {\n    release {\n      debuggable true\n      minifyEnabled false\n    }\n  }\n}\ndependencies {\n  implementation 'com.squareup.okhttp3:okhttp:4.+'\n}`
+    };
 
     function esc(s) {
-      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+    }
+
+    async function copyText(txt) {
+      try {
+        await navigator.clipboard.writeText(txt);
+        toast('Copied to clipboard');
+      } catch {
+        toast('Copy failed — select manually');
+      }
     }
 
     function showTab(name) {
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-      ['dash','adapters','checker','export'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
-      if (name === 'export') loadExport('json');
+      ['dash','adapters','lab','checker','export'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+      if (name === 'export' && !CURRENT_EXPORT_TEXT) loadExport('json');
+      if (name === 'lab' && !LAB_TOOLS.length) loadMobileLab();
     }
 
     async function loadResults() {
@@ -168,118 +641,318 @@
       renderAll();
     }
 
+    async function loadMobileLab() {
+      try {
+        const r = await fetch('/api/mobile-lab');
+        LAB_TOOLS = await r.json();
+        renderMobileLab();
+      } catch {
+        toast('Could not query mobile-lab status');
+      }
+    }
+
     async function rescan() {
-      const r = await fetch('/api/scan', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) });
-      STATE = await r.json();
-      renderAll();
+      const btn = document.getElementById('rescanBtn');
+      const icon = document.getElementById('rescanIcon');
+      btn.disabled = true;
+      icon.classList.add('spin');
+      try {
+        const r = await fetch('/api/scan', {
+          method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({})
+        });
+        STATE = await r.json();
+        renderAll();
+        toast(`Scan complete — Score ${STATE.summary.score}/100`);
+      } catch {
+        toast('Scan failed');
+      } finally {
+        btn.disabled = false;
+        icon.classList.remove('spin');
+      }
+    }
+
+    function gradeFor(score) {
+      if (score >= 90) return { label: 'GRADE A · HARDENED', color: '#00e5a0', bg: 'rgba(0,229,160,.14)' };
+      if (score >= 75) return { label: 'GRADE B · SOLID', color: '#22d3ee', bg: 'rgba(34,211,238,.14)' };
+      if (score >= 55) return { label: 'GRADE C · NEEDS WORK', color: '#fbbf24', bg: 'rgba(251,191,36,.14)' };
+      if (score >= 35) return { label: 'GRADE D · AT RISK', color: '#fb923c', bg: 'rgba(251,146,60,.14)' };
+      return { label: 'GRADE F · CRITICAL', color: '#f87171', bg: 'rgba(248,113,113,.14)' };
     }
 
     function renderAll() {
-      document.getElementById('targetLabel').textContent = `Target: ${STATE.target} · v${STATE.version}`;
-      document.getElementById('kScore').textContent = `${STATE.summary.score}/100`;
-      document.getElementById('kHigh').textContent = STATE.summary.high;
-      document.getElementById('kMed').textContent = STATE.summary.medium;
-      document.getElementById('kLow').textContent = (STATE.summary.low || 0) + (STATE.summary.info || 0);
-      document.getElementById('kPass').textContent = STATE.summary.pass;
+      const s = STATE.summary || {};
+      const score = Number(s.score ?? 0);
+      const g = gradeFor(score);
+
+      document.getElementById('verBadge').textContent = `v${STATE.version || '0.3.0'}`;
+      document.getElementById('targetLabel').textContent = STATE.target || '.';
+      if (STATE.timestamp) {
+        const d = new Date(STATE.timestamp);
+        document.getElementById('scanTime').textContent = `• ${d.toLocaleTimeString()}`;
+      }
+
+      document.getElementById('kScore').textContent = score;
+      document.getElementById('kScore').style.color = g.color;
+      const ring = document.getElementById('gaugeRing');
+      const circ = 314.16;
+      ring.style.stroke = g.color;
+      ring.style.strokeDashoffset = String(circ - (Math.max(0, Math.min(100, score)) / 100) * circ);
+
+      const gb = document.getElementById('gradeBadge');
+      gb.textContent = g.label;
+      gb.style.color = g.color;
+      gb.style.background = g.bg;
+      gb.style.borderColor = g.color + '55';
+
+      document.getElementById('kHigh').textContent = s.high || 0;
+      document.getElementById('kMed').textContent = s.medium || 0;
+      document.getElementById('kLow').textContent = (s.low || 0) + (s.info || 0);
+      document.getElementById('kPass').textContent = s.pass || 0;
+      document.getElementById('cntFindings').textContent = (STATE.findings || []).length;
+
+      const readyAdapters = (STATE.adapters || []).filter(a => a.installed).length;
+      document.getElementById('cntAdapters').textContent = `${readyAdapters}/${(STATE.adapters || []).length}`;
+
+      renderDomains();
+      syncFilterUI();
       renderFindings();
       renderDetail();
       renderAdapters();
     }
 
+    function renderDomains() {
+      const dom = STATE.domains || {};
+      const keys = Object.keys(dom).sort();
+      const wrap = document.getElementById('domainBars');
+      document.getElementById('domainClearWrap').innerHTML = DOMAIN_FILTER
+        ? `<button class="chip-clear mono" onclick="DOMAIN_FILTER='';renderDomains();renderFindings();">Filter: ${esc(DOMAIN_FILTER)} ×</button>`
+        : `<span class="sub" style="font-size:11px;">Click a domain to filter</span>`;
+
+      if (!keys.length) {
+        wrap.innerHTML = '<div class="sub">No domain metrics yet.</div>';
+        return;
+      }
+      wrap.innerHTML = keys.map(k => {
+        const pct = Number(dom[k] || 0);
+        const col = pct >= 80 ? '#00e5a0' : pct >= 50 ? '#fbbf24' : '#f87171';
+        const active = DOMAIN_FILTER === k ? 'selected' : '';
+        return `
+          <div class="domain-chip ${active}" onclick="DOMAIN_FILTER = (DOMAIN_FILTER==='${esc(k)}' ? '' : '${esc(k)}'); renderDomains(); renderFindings();">
+            <div class="domain-top mono">
+              <span style="color:var(--fg-soft);">${esc(k.replace('MASVS-',''))}</span>
+              <span style="color:${col};">${pct}%</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${col};"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    function quickFilterSev(sev) {
+      const sel = document.getElementById('sevFilter');
+      sel.value = (sel.value === sev) ? 'ALL' : sev;
+      syncFilterUI();
+      renderFindings();
+    }
+
+    function syncFilterUI() {
+      const cur = document.getElementById('sevFilter').value;
+      document.querySelectorAll('.kpi').forEach(el => {
+        el.classList.toggle('selected', el.dataset.sev === cur);
+      });
+    }
+
     function renderFindings() {
       const sev = document.getElementById('sevFilter').value;
-      const q = (document.getElementById('q').value || '').toLowerCase();
+      const q = (document.getElementById('q').value || '').toLowerCase().trim();
       const list = (STATE.findings || []).filter(f => {
         const okSev = sev === 'ALL' || (sev === 'LOW' ? (f.severity === 'LOW' || f.severity === 'INFO') : f.severity === sev);
-        const okQ = !q || [f.id, f.title, f.file, f.engine, f.masvs].join(' ').toLowerCase().includes(q);
-        return okSev && okQ;
+        const okDom = !DOMAIN_FILTER || f.masvs === DOMAIN_FILTER;
+        const okQ = !q || [f.id, f.title, f.file, f.engine, f.masvs, f.summary].join(' ').toLowerCase().includes(q);
+        return okSev && okDom && okQ;
       });
+      document.getElementById('filteredBadge').textContent = `${list.length} shown`;
+
       document.getElementById('findingsList').innerHTML = list.map(f => `
         <div class="finding ${f.id === SELECTED ? 'active' : ''}" onclick="SELECTED='${esc(f.id)}';renderFindings();renderDetail();">
-          <div class="row">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+          <div class="row" style="align-items:flex-start;">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1;">
               <span class="sev ${esc(f.severity)}">${esc(f.severity)}</span>
               <strong style="font-size:13px;">${esc(f.title)}</strong>
             </div>
-            <span class="mono sub" style="margin:0;">${esc(f.id)}</span>
+            <span class="mono sub" style="font-size:11px;">${esc(f.id)}</span>
           </div>
-          <div class="row mono sub" style="font-size:11px;margin-top:6px;">
-            <span>${esc(f.file)}${f.line ? ':' + f.line : ''}</span>
+          <div class="row mono sub" style="font-size:11px;margin-top:7px;">
+            <span style="overflow:hidden;text-overflow:ellipsis;max-width:65%;">${esc(f.file)}${f.line ? ':' + f.line : ''}</span>
             <span style="color:var(--accent);">${esc(f.engine)} · ${esc(f.masvs)}</span>
           </div>
         </div>
-      `).join('') || '<div class="sub">No findings match your filters.</div>';
+      `).join('') || '<div class="empty-state">No findings match the current filters.</div>';
     }
 
     function renderDetail() {
       const f = (STATE.findings || []).find(x => x.id === SELECTED);
-      if (!f) { document.getElementById('detail').innerHTML = '<div class="sub">Select a finding.</div>'; return; }
+      if (!f) {
+        document.getElementById('dBadge').innerHTML = '';
+        document.getElementById('detail').innerHTML = '<div class="empty-state">Select a finding on the left to inspect remediation details.</div>';
+        return;
+      }
       document.getElementById('dBadge').innerHTML = `<span class="sev ${esc(f.severity)}">${esc(f.severity)} · ${esc(f.masvs)}</span>`;
+      const refLink = f.reference_url
+        ? `<a href="${esc(f.reference_url)}" target="_blank" rel="noreferrer" class="btn btn-sm" style="text-decoration:none;">OWASP Reference ↗</a>`
+        : '';
       document.getElementById('detail').innerHTML = `
-        <h3 style="margin:0 0 4px;">${esc(f.title)}</h3>
-        <div class="mono sub">${esc(f.file)}${f.line ? ':' + f.line : ''} · ${esc(f.engine)}</div>
-        <p style="font-size:13px;color:var(--muted);line-height:1.5;">${esc(f.summary)}</p>
-        ${f.current ? `<div style="font-size:12px;color:var(--err);font-weight:700;">Current</div><pre class="mono">${esc(f.current)}</pre>` : ''}
-        ${f.recommended ? `<div style="font-size:12px;color:var(--ok);font-weight:700;">Recommended</div><pre class="mono">${esc(f.recommended)}</pre>` : ''}
-        <div style="font-size:13px;background:var(--content);border:1px solid var(--border);padding:12px;border-radius:10px;">
-          <strong>Fix Guidance:</strong> ${esc(f.remediation)}
+        <h3 style="margin:0 0 4px;font-size:16px;line-height:1.35;">${esc(f.title)}</h3>
+        <div class="mono sub" style="font-size:11.5px;">${esc(f.file)}${f.line ? ':' + f.line : ''} · ${esc(f.engine)} · Weight ${f.weight || 0}</div>
+        <p style="font-size:13.5px;color:var(--fg-soft);margin:12px 0 6px;">${esc(f.summary)}</p>
+
+        ${f.current ? `
+          <div class="code-head" style="color:var(--err);">
+            <span>Current Configuration</span>
+            <button class="btn btn-sm" onclick="copyFindingField('current')">Copy</button>
+          </div>
+          <pre class="diff-old mono">${esc(f.current)}</pre>` : ''}
+
+        ${f.recommended ? `
+          <div class="code-head" style="color:var(--primary);">
+            <span>Recommended Fix</span>
+            <button class="btn btn-sm" onclick="copyFindingField('recommended')">Copy</button>
+          </div>
+          <pre class="diff-new mono">${esc(f.recommended)}</pre>` : ''}
+
+        <div class="fix-box">
+          <strong style="color:var(--accent);">Fix Guidance:</strong> ${esc(f.remediation)}
         </div>
-        <div style="margin-top:12px;">
-          <button class="btn" onclick="askAI('${esc(f.id)}')">Explain with Opt-in AI (Ollama / ENV)</button>
-          <div id="aiRes" class="sub" style="margin-top:8px;"></div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+          <button class="btn btn-sm" onclick="askAI('${esc(f.id)}')">Explain with Opt-in AI (Ollama / ENV)</button>
+          ${refLink}
         </div>
+        <div id="aiRes" class="sub" style="margin-top:10px;"></div>
       `;
+    }
+
+    function copyFindingField(field) {
+      const f = (STATE.findings || []).find(x => x.id === SELECTED);
+      if (f && f[field]) copyText(f[field]);
     }
 
     async function askAI(id) {
       const el = document.getElementById('aiRes');
       el.textContent = 'Querying configured AI provider...';
-      const r = await fetch('/api/ai/explain', {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ finding_id: id })
-      });
-      const data = await r.json();
-      if (!r.ok) el.textContent = 'AI not configured or unreachable: ' + (data.error || 'unknown error');
-      else el.innerHTML = `<pre class="mono" style="white-space:pre-wrap;">${esc(data.explanation)}</pre>`;
+      try {
+        const r = await fetch('/api/ai/explain', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({ finding_id: id })
+        });
+        const data = await r.json();
+        if (!r.ok) el.textContent = 'AI not configured or unreachable: ' + (data.error || 'unknown error');
+        else el.innerHTML = `<pre class="mono" style="white-space:pre-wrap;border-left:3px solid var(--violet);">${esc(data.explanation)}</pre>`;
+      } catch {
+        el.textContent = 'Failed to reach /api/ai/explain';
+      }
     }
 
     function renderAdapters() {
       const items = STATE.adapters || [];
-      document.getElementById('adapterCards').innerHTML = items.map(a => `
-        <div class="card" style="background:var(--content);">
+      document.getElementById('adapterCards').innerHTML = items.map(a => {
+        const cls = a.status === 'ok' ? 'PASS' : (a.status === 'error' ? 'HIGH' : (a.installed ? 'READY' : 'OPT'));
+        return `
+          <div class="subcard">
+            <div class="row">
+              <strong style="font-size:14px;">${esc(a.name)}</strong>
+              <span class="sev ${cls}">${esc((a.status || '').toUpperCase())}</span>
+            </div>
+            <div class="mono sub" style="font-size:11px;margin:4px 0 8px;color:var(--accent);">${esc(a.kind)} · ${a.findings || 0} findings ${a.duration_ms ? '· ' + a.duration_ms + 'ms' : ''}</div>
+            <div class="sub" style="font-size:12.5px;">${esc(a.description)}</div>
+            ${a.message ? `<div class="mono sub" style="font-size:11px;margin-top:8px;opacity:.85;">${esc(a.message)}</div>` : ''}
+          </div>`;
+      }).join('');
+    }
+
+    function renderMobileLab() {
+      const ready = LAB_TOOLS.filter(t => t.installed).length;
+      document.getElementById('cntLab').textContent = `${ready}/${LAB_TOOLS.length}`;
+      document.getElementById('labCards').innerHTML = LAB_TOOLS.map(t => `
+        <div class="subcard">
           <div class="row">
-            <strong>${esc(a.name)}</strong>
-            <span class="sev ${a.status === 'ok' ? 'PASS' : (a.status === 'error' ? 'HIGH' : 'INFO')}">${esc(a.status.toUpperCase())}</span>
+            <strong class="mono" style="font-size:14px;">${esc(t.name)}</strong>
+            <span class="sev ${t.installed ? 'READY' : 'OPT'}">${t.installed ? 'INSTALLED' : 'DOCKER LAB'}</span>
           </div>
-          <div class="sub mono">${esc(a.kind)} · ${a.findings || 0} findings</div>
-          <div class="sub">${esc(a.description)}</div>
-          ${a.message ? `<div class="sub mono" style="font-size:11px;margin-top:6px;">${esc(a.message)}</div>` : ''}
+          <div class="mono" style="font-size:11px;color:var(--cyan);margin:4px 0 6px;">${esc(t.category)}</div>
+          <div class="sub" style="font-size:12.5px;">${esc(t.description)}</div>
+          ${t.path ? `<div class="mono sub" style="font-size:10.5px;margin-top:8px;color:var(--primary);overflow:hidden;text-overflow:ellipsis;">${esc(t.path)}</div>` : ''}
         </div>
       `).join('');
+    }
+
+    function loadSampleSnippet() {
+      const k = document.getElementById('chkKind').value;
+      document.getElementById('chkText').value = SAMPLES[k] || '';
     }
 
     async function checkSnippet() {
+      const content = document.getElementById('chkText').value;
+      if (!content.trim()) { toast('Paste a config snippet first'); return; }
       const r = await fetch('/api/check-snippet', {
         method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ kind: document.getElementById('chkKind').value, content: document.getElementById('chkText').value })
+        body: JSON.stringify({ kind: document.getElementById('chkKind').value, content })
       });
       const data = await r.json();
       if (!r.ok) { document.getElementById('chkOut').textContent = data.error; return; }
-      document.getElementById('chkScore').textContent = `Score: ${data.summary.score}/100`;
+      const sc = data.summary.score;
+      const g = gradeFor(sc);
+      const badge = document.getElementById('chkScore');
+      badge.textContent = `Score: ${sc}/100`;
+      badge.style.color = g.color;
+      badge.style.background = g.bg;
+      badge.style.borderColor = g.color + '55';
+
       document.getElementById('chkOut').innerHTML = (data.findings || []).map(f => `
-        <div class="finding">
-          <div class="row"><strong>${esc(f.title)}</strong><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span></div>
-          <div class="sub">${esc(f.remediation)}</div>
+        <div class="finding" style="cursor:default;">
+          <div class="row">
+            <strong style="font-size:13px;">${esc(f.title)}</strong>
+            <span class="sev ${esc(f.severity)}">${esc(f.severity)}</span>
+          </div>
+          <div class="sub" style="font-size:12px;margin-top:5px;">${esc(f.remediation)}</div>
         </div>
-      `).join('');
+      `).join('') || '<div class="empty-state">No issues detected in this snippet.</div>';
     }
 
     async function loadExport(fmt) {
+      CURRENT_EXPORT_FMT = fmt;
       const r = await fetch('/api/export/' + fmt);
-      document.getElementById('expOut').textContent = await r.text();
+      CURRENT_EXPORT_TEXT = await r.text();
+      document.getElementById('expOut').textContent = CURRENT_EXPORT_TEXT;
     }
 
+    function copyExport() {
+      if (!CURRENT_EXPORT_TEXT) return;
+      copyText(CURRENT_EXPORT_TEXT);
+    }
+
+    function downloadExport() {
+      if (!CURRENT_EXPORT_TEXT) return;
+      const ext = CURRENT_EXPORT_FMT === 'md' ? 'md' : CURRENT_EXPORT_FMT;
+      const blob = new Blob([CURRENT_EXPORT_TEXT], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `appsec-hunter-report.${ext}`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast(`Downloaded appsec-hunter-report.${ext}`);
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
+        e.preventDefault();
+        showTab('dash');
+        document.getElementById('q').focus();
+      }
+    });
+
     loadResults();
+    loadMobileLab();
   </script>
 </body>
 </html>
