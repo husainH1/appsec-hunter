@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-label="AppSec Hunter animated terminal install and scan walkthrough">
+  <defs>
+    <style>
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 13.5px; }
+      .step { opacity: 0; animation: fadeIn 18s infinite; }
+      .s1 { animation-delay: 0s; }
+      .s2 { animation-delay: 1.5s; }
+      .s3 { animation-delay: 3.2s; }
+      .s4 { animation-delay: 5.0s; }
+      .s5 { animation-delay: 6.8s; }
+      .s6 { animation-delay: 8.6s; }
+      .s7 { animation-delay: 10.4s; }
+      .s8 { animation-delay: 12.2s; }
+      @keyframes fadeIn {
+        0% { opacity: 0; }
+        4%, 88% { opacity: 1; }
+        96%, 100% { opacity: 0; }
+      }
+      .cursor { animation: blink 1s step-end infinite; }
+      @keyframes blink { 50% { opacity: 0; } }
+    </style>
+  </defs>
+
+  <rect width="960" height="440" rx="16" fill="#070b14" stroke="#1e293b" stroke-width="1.5"/>
+  <!-- Window Bar -->
+  <rect width="960" height="40" rx="16" fill="#0f172a"/>
+  <rect y="24" width="960" height="16" fill="#0f172a"/>
+  <line x1="0" y1="40" x2="960" y2="40" stroke="#1e293b" stroke-width="1"/>
+  <circle cx="24" cy="20" r="6" fill="#ff5f56"/>
+  <circle cx="46" cy="20" r="6" fill="#ffbd2e"/>
+  <circle cx="68" cy="20" r="6" fill="#27c93f"/>
+  <text class="mono" x="480" y="25" text-anchor="middle" fill="#94a3b8" font-size="13">AppSec Hunter — Install &amp; Quick Start Walkthrough</text>
+
+  <!-- Step 1 -->
+  <g class="step s1">
+    <text class="mono" x="28" y="76" fill="#00e5a0">$ <tspan fill="#f8fafc">git clone https://github.com/husainH1/appsec-hunter.git &amp;&amp; cd appsec-hunter</tspan></text>
+    <text class="mono" x="28" y="98" fill="#64748b">Cloning into 'appsec-hunter'... done.</text>
+  </g>
+
+  <!-- Step 2 -->
+  <g class="step s2">
+    <text class="mono" x="28" y="130" fill="#00e5a0">$ <tspan fill="#f8fafc">bash ./scripts/install.sh</tspan></text>
+    <text class="mono" x="28" y="152" fill="#38bdf8">[OK] Built ./bin/appsec-hunter  (appsec-hunter v0.2.0)</text>
+  </g>
+
+  <!-- Step 3 -->
+  <g class="step s3">
+    <text class="mono" x="28" y="184" fill="#00e5a0">$ <tspan fill="#f8fafc">bash ./scripts/hub.sh scan</tspan></text>
+    <text class="mono" x="28" y="206" fill="#e2e8f0">Target : ./examples/sample-android-app</text>
+  </g>
+
+  <!-- Step 4 -->
+  <g class="step s4">
+    <text class="mono" x="28" y="228" fill="#f87171">Score  : 12/100 (At Risk)  | High: 4 | Medium: 3 | Low: 3 | Info: 2 | Pass: 3</text>
+  </g>
+
+  <!-- Step 5 -->
+  <g class="step s5">
+    <text class="mono" x="28" y="256" fill="#fbbf24">  MG-001  HIGH    AppSec Hunter  MASVS-RESILIENCE  Debuggable flag enabled</text>
+    <text class="mono" x="28" y="276" fill="#fbbf24">  MG-002  HIGH    AppSec Hunter  MASVS-NETWORK     Cleartext HTTP traffic allowed</text>
+    <text class="mono" x="28" y="296" fill="#00e5a0">  BH-002  PASS    Bash Hygiene   MASVS-STORAGE     .gitignore excludes secrets</text>
+  </g>
+
+  <!-- Step 6 -->
+  <g class="step s6">
+    <text class="mono" x="28" y="330" fill="#00e5a0">$ <tspan fill="#f8fafc">docker compose up --build -d</tspan></text>
+    <text class="mono" x="28" y="352" fill="#22d3ee">Container appsec-hunter-web  Started  -&gt;  http://127.0.0.1:8080</text>
+  </g>
+
+  <!-- Step 7 -->
+  <g class="step s7">
+    <text class="mono" x="28" y="384" fill="#00e5a0">$ <tspan fill="#f8fafc">./bin/appsec-hunter mcp serve --project ./examples/sample-android-app</tspan></text>
+    <text class="mono" x="28" y="406" fill="#a7f3d0">[MCP] Ready (read-only stdio · 6 tools registered) <tspan class="cursor" fill="#00e5a0">█</tspan></text>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+services:
+  web:
+    build: .
+    container_name: appsec-hunter-web
+    command: ["serve", "--host", "0.0.0.0", "--port", "8080", "--project", "/workspace"]
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./examples/sample-android-app:/workspace:ro
+    restart: unless-stopped
+
+  cli:
+    build: .
+    profiles: ["cli"]
+    volumes:
+      - .:/workspace:ro
+    command: ["scan", "/workspace/examples/sample-android-app", "--no-color"]

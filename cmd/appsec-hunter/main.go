@@ -188,7 +188,8 @@ func runScanCmd(args []string) {
 func runServeCmd(args []string) {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
 	project := fs.String("project", ".", "Android source project directory to audit")
-	port := fs.Int("port", 8080, "Local loopback port (binds to 127.0.0.1 only)")
+	host := fs.String("host", "127.0.0.1", "Bind address (default 127.0.0.1; use 0.0.0.0 only inside Docker)")
+	port := fs.Int("port", 8080, "Port to listen on")
 	configPath := fs.String("config", "config/adapters.json", "Path to defensive adapters JSON config")
 	_ = fs.Parse(args)
 
@@ -202,9 +203,9 @@ func runServeCmd(args []string) {
 	}
 
 	srv := server.New(version, absProject, specs)
-	fmt.Printf("AppSec Hunter v%s Web GUI running at http://127.0.0.1:%d\n", version, *port)
+	fmt.Printf("AppSec Hunter v%s Web GUI running at http://%s:%d\n", version, *host, *port)
 	fmt.Printf("Target project: %s\nPress Ctrl+C to stop.\n", absProject)
-	if err := srv.ListenAndServe(*port); err != nil {
+	if err := srv.ListenAndServe(*host, *port); err != nil {
 		fatalf("server failed: %v", err)
 	}
 }

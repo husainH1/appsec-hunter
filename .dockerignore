@@ -1,0 +1,7 @@
+.git
+bin
+reports
+*.sarif
+*.env
+.env*
+.DS_Store

@@ -199,9 +199,12 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
-// ListenAndServe binds strictly to 127.0.0.1 for local security.
-func (s *Server) ListenAndServe(port int) error {
-	addr := fmt.Sprintf("127.0.0.1:%d", port)
+// ListenAndServe binds to host:port (defaults strictly to 127.0.0.1 for local security).
+func (s *Server) ListenAndServe(host string, port int) error {
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	addr := fmt.Sprintf("%s:%d", host, port)
 	srv := &http.Server{
 		Addr:              addr,
 		Handler:           s.Handler(),
