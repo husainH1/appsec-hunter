@@ -14,6 +14,7 @@ import (
 
 	"github.com/husainH1/appsec-hunter/internal/adapters"
 	"github.com/husainH1/appsec-hunter/internal/ai"
+	"github.com/husainH1/appsec-hunter/internal/checklist"
 	"github.com/husainH1/appsec-hunter/internal/model"
 	"github.com/husainH1/appsec-hunter/internal/report"
 	"github.com/husainH1/appsec-hunter/internal/scanner"
@@ -54,15 +55,18 @@ func (s *Server) scanDir(ctx context.Context, dir, displayTarget string, allowID
 		return findings[i].ID < findings[j].ID
 	})
 	summary, domains := model.ComputeSummary(findings)
+	chkItems, chkSum := checklist.Evaluate(findings)
 	res := model.ScanResult{
-		Tool:      "appsec-hunter",
-		Version:   s.version,
-		Target:    displayTarget,
-		Timestamp: time.Now().UTC(),
-		Summary:   summary,
-		Domains:   domains,
-		Adapters:  adapterRes,
-		Findings:  findings,
+		Tool:             "appsec-hunter",
+		Version:          s.version,
+		Target:           displayTarget,
+		Timestamp:        time.Now().UTC(),
+		Summary:          summary,
+		Domains:          domains,
+		Adapters:         adapterRes,
+		Findings:         findings,
+		Checklist:        chkItems,
+		ChecklistSummary: chkSum,
 	}
 	s.mu.Lock()
 	s.last = res

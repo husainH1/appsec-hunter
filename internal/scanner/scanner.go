@@ -83,6 +83,11 @@ func ScanDirectory(root string) ([]model.Finding, error) {
 			if rErr == nil {
 				findings = append(findings, AnalyzeSecretsText(rel, string(data))...)
 			}
+		case strings.HasSuffix(base, ".kt") || strings.HasSuffix(base, ".java"):
+			data, rErr := os.ReadFile(path)
+			if rErr == nil {
+				findings = append(findings, AnalyzeSourceCode(rel, string(data))...)
+			}
 		}
 		return nil
 	})

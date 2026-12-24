@@ -12,6 +12,7 @@ import (
 
 	"github.com/husainH1/appsec-hunter/internal/adapters"
 	"github.com/husainH1/appsec-hunter/internal/ai"
+	"github.com/husainH1/appsec-hunter/internal/checklist"
 	"github.com/husainH1/appsec-hunter/internal/mcp"
 	"github.com/husainH1/appsec-hunter/internal/model"
 	"github.com/husainH1/appsec-hunter/internal/report"
@@ -19,7 +20,7 @@ import (
 	"github.com/husainH1/appsec-hunter/internal/server"
 )
 
-const version = "0.3.0"
+const version = "0.4.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -128,15 +129,18 @@ func runScanCmd(args []string) {
 	})
 
 	summary, domains := model.ComputeSummary(findings)
+	chkItems, chkSum := checklist.Evaluate(findings)
 	res := model.ScanResult{
-		Tool:      "appsec-hunter",
-		Version:   version,
-		Target:    absTarget,
-		Timestamp: time.Now().UTC(),
-		Summary:   summary,
-		Domains:   domains,
-		Adapters:  adapterRes,
-		Findings:  findings,
+		Tool:             "appsec-hunter",
+		Version:          version,
+		Target:           absTarget,
+		Timestamp:        time.Now().UTC(),
+		Summary:          summary,
+		Domains:          domains,
+		Adapters:         adapterRes,
+		Findings:         findings,
+		Checklist:        chkItems,
+		ChecklistSummary: chkSum,
 	}
 
 	var rendered string

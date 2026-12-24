@@ -40,7 +40,7 @@
   <!-- Step 2 -->
   <g class="step s2">
     <text class="mono" x="28" y="130" fill="#00e5a0">$ <tspan fill="#f8fafc">bash ./scripts/install.sh</tspan></text>
-    <text class="mono" x="28" y="152" fill="#38bdf8">[OK] Built ./bin/appsec-hunter  (appsec-hunter v0.3.0)</text>
+    <text class="mono" x="28" y="152" fill="#38bdf8">[OK] Built ./bin/appsec-hunter  (appsec-hunter v0.4.0)</text>
   </g>
 
   <!-- Step 3 -->

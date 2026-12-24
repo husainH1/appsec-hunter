@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AppSec Hunter v0.3 — Android Security Command Center</title>
+  <title>AppSec Hunter v0.4 — Android Security Command Center</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2L20 5.4V11.8C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.8V5.4L12 2Z' stroke='%2300e5a0' stroke-width='2' fill='%230a1222'/%3E%3Cpath d='M8.7 12.2L11 14.5L15.6 9.6' stroke='%2322d3ee' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -411,9 +411,14 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           Upload App
         </button>
+        <button class="tab" data-tab="checklist" onclick="showTab('checklist')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          Checklist
+          <span id="cntChecklist" class="tab-count mono">0%</span>
+        </button>
         <button class="tab" data-tab="adapters" onclick="showTab('adapters')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66 4.24 4.24M2 12h6m8 0h6"/></svg>
-          Static Adapters
+          Adapters
           <span id="cntAdapters" class="tab-count mono">0</span>
         </button>
         <button class="tab" data-tab="lab" onclick="showTab('lab')">
@@ -423,7 +428,7 @@
         </button>
         <button class="tab" data-tab="checker" onclick="showTab('checker')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-          Quick Config Check
+          Config Check
         </button>
         <button class="tab" data-tab="export" onclick="showTab('export')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
@@ -618,7 +623,7 @@
         <div class="row" style="margin-bottom:14px;">
           <div>
             <strong style="font-size:16px;">Drag &amp; Drop Android Project Upload <span class="ver-pill mono" style="margin-left:6px;">Up to 150 MB</span></strong>
-            <div class="sub">Drop an Android source <span class="mono">.zip</span> archive or individual config files (<span class="mono">AndroidManifest.xml</span>, <span class="mono">network_security_config.xml</span>, <span class="mono">build.gradle(.kts)</span>, <span class="mono">*.properties</span>, <span class="mono">.env</span>). Only config files are extracted locally with zip-slip protection — assets and binaries are ignored.</div>
+            <div class="sub">Drop an Android source <span class="mono">.zip</span> archive or individual source/config files (<span class="mono">AndroidManifest.xml</span>, <span class="mono">network_security_config.xml</span>, <span class="mono">build.gradle(.kts)</span>, <span class="mono">*.properties</span>, <span class="mono">.env</span>, <span class="mono">*.kt</span>, <span class="mono">*.java</span>). Only scannable files are extracted locally with zip-slip protection — assets and binaries are ignored.</div>
           </div>
         </div>
 
@@ -633,13 +638,45 @@
             <span class="ver-pill mono" style="color:var(--accent);background:var(--accent-dim);border-color:rgba(56,189,248,.35);">Auto-Redacts Secrets</span>
             <span class="ver-pill mono" style="color:var(--violet);background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.35);">Temp Dir Auto-Cleaned</span>
           </div>
-          <input id="uploadInput" type="file" multiple accept=".zip,.apk,.xml,.gradle,.kts,.properties,.env,.gitignore" class="hidden" onchange="if(this.files && this.files.length) uploadFiles(this.files);" />
+          <input id="uploadInput" type="file" multiple accept=".zip,.apk,.xml,.gradle,.kts,.properties,.env,.gitignore,.kt,.java" class="hidden" onchange="if(this.files && this.files.length) uploadFiles(this.files);" />
         </div>
 
         <div id="uploadStatus" class="upload-status hidden">
           <div id="uploadStatusText" class="mono"></div>
           <div id="uploadProgressWrap" class="upload-progress hidden"><div id="uploadProgressBar"></div></div>
         </div>
+      </div>
+    </div>
+
+    <!-- TAB: CHECKLIST COVERAGE -->
+    <div id="tab-checklist" class="hidden section-mt">
+      <div class="card">
+        <div class="row" style="margin-bottom:14px;">
+          <div>
+            <strong style="font-size:16px;">OWASP MASVS / MASTG Android Security Checklist <span id="chkCovBadge" class="ver-pill mono" style="margin-left:6px;">0% Automated</span></strong>
+            <div class="sub">38 structured defensive controls mapped automatically across all 7 Android security categories — click any linked finding ID to open its fix in the Dashboard inspector.</div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <select id="chkCatFilter" onchange="renderChecklist()">
+              <option value="ALL">All Categories</option>
+            </select>
+            <select id="chkStatusFilter" onchange="renderChecklist()">
+              <option value="ALL">All Statuses</option>
+              <option value="FAIL">Fail</option>
+              <option value="PASS">Pass</option>
+              <option value="MANUAL">Manual Review</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="kpis" style="margin-bottom:14px;">
+          <div class="subcard" style="text-align:center;"><div class="kpi-label">Total Controls</div><div id="cTotal" class="kpi-val mono" style="color:var(--fg);">0</div></div>
+          <div class="subcard" style="text-align:center;"><div class="kpi-label">Passed (Auto)</div><div id="cPass" class="kpi-val mono" style="color:var(--primary);">0</div></div>
+          <div class="subcard" style="text-align:center;"><div class="kpi-label">Failed (Action Needed)</div><div id="cFail" class="kpi-val mono" style="color:var(--err);">0</div></div>
+          <div class="subcard" style="text-align:center;"><div class="kpi-label">Manual Review</div><div id="cManual" class="kpi-val mono" style="color:var(--warn);">0</div></div>
+        </div>
+
+        <div id="checklistCards" class="cards-grid"></div>
       </div>
     </div>
 
@@ -691,7 +728,7 @@
 
     function showTab(name) {
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-      ['dash','upload','adapters','lab','checker','export'].forEach(t => {
+      ['dash','upload','checklist','adapters','lab','checker','export'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
       });
       if (name === 'export' && !CURRENT_EXPORT_TEXT) loadExport('json');
@@ -820,7 +857,7 @@
       const score = Number(s.score ?? 0);
       const g = gradeFor(score);
 
-      document.getElementById('verBadge').textContent = `v${STATE.version || '0.3.0'}`;
+      document.getElementById('verBadge').textContent = `v${STATE.version || '0.4.0'}`;
       document.getElementById('targetLabel').textContent = STATE.target || '.';
       if (STATE.timestamp) {
         const d = new Date(STATE.timestamp);
@@ -849,11 +886,74 @@
       const readyAdapters = (STATE.adapters || []).filter(a => a.installed).length;
       document.getElementById('cntAdapters').textContent = `${readyAdapters}/${(STATE.adapters || []).length}`;
 
+      const cSum = STATE.checklist_summary || {};
+      document.getElementById('cntChecklist').textContent = `${cSum.coverage_pct || 0}%`;
+
       renderDomains();
       syncFilterUI();
       renderFindings();
       renderDetail();
       renderAdapters();
+      renderChecklist();
+    }
+
+    function jumpToFinding(id) {
+      SELECTED = id;
+      DOMAIN_FILTER = '';
+      document.getElementById('sevFilter').value = 'ALL';
+      document.getElementById('q').value = '';
+      showTab('dash');
+      syncFilterUI();
+      renderDomains();
+      renderFindings();
+      renderDetail();
+    }
+
+    function renderChecklist() {
+      const items = STATE.checklist || [];
+      const sum = STATE.checklist_summary || { total: items.length, pass: 0, fail: 0, manual: 0, coverage_pct: 0 };
+      document.getElementById('cTotal').textContent = sum.total || 0;
+      document.getElementById('cPass').textContent = sum.pass || 0;
+      document.getElementById('cFail').textContent = sum.fail || 0;
+      document.getElementById('cManual').textContent = sum.manual || 0;
+      document.getElementById('chkCovBadge').textContent = `${sum.coverage_pct || 0}% Automated`;
+
+      const catSel = document.getElementById('chkCatFilter');
+      const curCat = catSel.value || 'ALL';
+      const cats = Array.from(new Set(items.map(i => i.category))).sort();
+      if (catSel.options.length <= 1 && cats.length) {
+        cats.forEach(c => {
+          const opt = document.createElement('option');
+          opt.value = c; opt.textContent = c;
+          catSel.appendChild(opt);
+        });
+      }
+      if (cats.includes(curCat)) catSel.value = curCat;
+
+      const statusFilter = document.getElementById('chkStatusFilter').value || 'ALL';
+      const filtered = items.filter(it => {
+        const okCat = catSel.value === 'ALL' || it.category === catSel.value;
+        const okSt = statusFilter === 'ALL' || it.status === statusFilter;
+        return okCat && okSt;
+      });
+
+      document.getElementById('checklistCards').innerHTML = filtered.map(it => {
+        const cls = it.status === 'FAIL' ? 'HIGH' : (it.status === 'PASS' ? 'PASS' : 'MEDIUM');
+        const links = (it.findings || []).map(fid =>
+          `<button class="chip-clear mono" style="margin-right:4px;" onclick="jumpToFinding('${esc(fid)}')">${esc(fid)} ↗</button>`
+        ).join('');
+        return `
+          <div class="subcard">
+            <div class="row" style="align-items:flex-start;">
+              <span class="mono sub" style="font-size:11px;color:var(--cyan);">${esc(it.id)} · ${esc(it.masvs)}</span>
+              <span class="sev ${cls}">${esc(it.status)}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:700;margin:7px 0 4px;">${esc(it.title)}</div>
+            <div class="sub" style="font-size:12px;">${esc(it.category)} • <span class="mono">${esc(it.mode)}</span></div>
+            <div class="sub" style="font-size:12px;margin-top:6px;color:var(--fg-soft);">${esc(it.guidance)}</div>
+            ${links ? `<div style="margin-top:9px;display:flex;flex-wrap:wrap;gap:4px;">${links}</div>` : ''}
+          </div>`;
+      }).join('') || '<div class="empty-state">No checklist controls match these filters.</div>';
     }
 
     function renderDomains() {
