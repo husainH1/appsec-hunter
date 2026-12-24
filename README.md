@@ -31,7 +31,7 @@ Audit Android source configs, orchestrate open-source SAST/SCA/secret scanners, 
 
 ## What's New in v0.3.0
 
-- **Redesigned Web GUI Command Center** — obsidian glassmorphism UI with an animated **Hardening Score Gauge** (`A`–`F`), clickable **Severity KPI cards**, interactive **OWASP MASVS v2.1 Domain Health bars**, diff-style remediation inspector with **Copy** buttons, toast notifications, and `/` search shortcut.
+- **Redesigned Web GUI Command Center** — obsidian glassmorphism UI with an animated **Hardening Score Gauge** (`A`–`F`), clickable **Severity KPI cards**, interactive **OWASP MASVS v2.1 Domain Health bars**, **Drag & Drop App Upload** tab (`.zip` up to 150 MB via `POST /api/upload` with zip-slip protection), diff-style remediation inspector with **Copy** buttons, toast notifications, and `/` search shortcut.
 - **Live Mobile Lab Tab** — real-time local detection for all 10 optional Android testing tools (`adb`, `apktool`, `jadx`, `aapt`, `apksigner`, `zipalign`, `frida`, `objection`, `drozer`, `fridadownloader`) via `GET /api/mobile-lab`.
 - **Optional `mobile-lab` Docker Profile** — Ubuntu 24.04 companion lab container (`Dockerfile.mobile-lab` + `scripts/mobile-tools-update.sh`), keeping the core Alpine image lightweight and non-root.
 - **Upgraded Interactive Terminal Hub** — box-drawing ANSI launcher (`scripts/hub.sh`) and Windows PowerShell hub (`scripts/hub.ps1`) with **Option `8` (`mobile-lab`)**.

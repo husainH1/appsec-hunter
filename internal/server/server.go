@@ -39,8 +39,12 @@ func New(version, target string, specs []adapters.Spec) *Server {
 }
 
 func (s *Server) runScan(ctx context.Context, allowIDs map[string]bool) model.ScanResult {
-	findings, _ := scanner.ScanDirectory(s.target)
-	extFindings, adapterRes := adapters.RunSelected(ctx, s.specs, s.target, allowIDs)
+	return s.scanDir(ctx, s.target, s.target, allowIDs)
+}
+
+func (s *Server) scanDir(ctx context.Context, dir, displayTarget string, allowIDs map[string]bool) model.ScanResult {
+	findings, _ := scanner.ScanDirectory(dir)
+	extFindings, adapterRes := adapters.RunSelected(ctx, s.specs, dir, allowIDs)
 	findings = append(findings, extFindings...)
 	sort.SliceStable(findings, func(i, j int) bool {
 		ri, rj := model.SeverityRank(findings[i].Severity), model.SeverityRank(findings[j].Severity)
@@ -53,7 +57,7 @@ func (s *Server) runScan(ctx context.Context, allowIDs map[string]bool) model.Sc
 	res := model.ScanResult{
 		Tool:      "appsec-hunter",
 		Version:   s.version,
-		Target:    s.target,
+		Target:    displayTarget,
 		Timestamp: time.Now().UTC(),
 		Summary:   summary,
 		Domains:   domains,
@@ -95,6 +99,8 @@ func (s *Server) Handler() http.Handler {
 		res := s.runScan(r.Context(), allow)
 		writeJSON(w, http.StatusOK, res)
 	})
+
+	mux.HandleFunc("/api/upload", s.handleUpload)
 
 	mux.HandleFunc("/api/adapters", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, adapters.CheckAvailability(s.specs))
