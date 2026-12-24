@@ -20,7 +20,7 @@ func FormatTable(res model.ScanResult, color bool) string {
 		return "\x1b[" + code + "m" + s + "\x1b[0m"
 	}
 
-	b.WriteString(c("1;36", "\n  AppSec Hunter") + " — Unified Defensive Android Source-Config Auditor " + c("2", "["+res.Version+"]\n"))
+	b.WriteString(c("1;36", "\n  AppSec Hunter") + " — Unified Defensive Android & iOS Security Auditor " + c("2", "["+res.Version+"]\n"))
 	b.WriteString(fmt.Sprintf("  Target : %s\n", res.Target))
 	b.WriteString(fmt.Sprintf("  Score  : %s  (High: %d | Medium: %d | Low: %d | Info: %d | Pass: %d)\n\n",
 		scoreLabel(res.Summary.Score, color),
@@ -112,7 +112,7 @@ func FormatMarkdown(res model.ScanResult) string {
 
 // FormatSARIF renders SARIF 2.1.0 JSON for GitHub Code Scanning / CI integrations.
 func FormatSARIF(res model.ScanResult) ([]byte, error) {
-	var results []map[string]any
+	results := make([]map[string]any, 0)
 	for _, f := range res.Findings {
 		if f.Severity == model.SeverityPass {
 			continue

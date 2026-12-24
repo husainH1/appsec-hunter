@@ -56,7 +56,7 @@ if ($Action -ne "") {
 }
 
 Write-Host "====================================================="
-Write-Host "  AppSec Hunter v0.6.0 — Mobile AppSec Web Pipeline"
+Write-Host "  AppSec Hunter v0.7.0 — Mobile AppSec Web Pipeline"
 Write-Host "  Target: $Project"
 Write-Host "====================================================="
 Write-Host "  1) Environment Doctor"

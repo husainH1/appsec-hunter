@@ -6,13 +6,10 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strings"
-	"time"
 
 	"github.com/husainH1/appsec-hunter/internal/adapters"
 	"github.com/husainH1/appsec-hunter/internal/ai"
-	"github.com/husainH1/appsec-hunter/internal/checklist"
 	"github.com/husainH1/appsec-hunter/internal/mcp"
 	"github.com/husainH1/appsec-hunter/internal/model"
 	"github.com/husainH1/appsec-hunter/internal/pipeline"
@@ -21,7 +18,7 @@ import (
 	"github.com/husainH1/appsec-hunter/internal/server"
 )
 
-const version = "0.6.0"
+const version = "0.7.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -54,7 +51,7 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Printf(`AppSec Hunter v%s — Unified Android & iOS OWASP MASVS Security Orchestrator
+	fmt.Printf(`AppSec Hunter v%s — Defensive Android & iOS OWASP MASVS Security Auditor
 
 Usage:
   appsec-hunter <command> [flags] [path]
@@ -76,6 +73,33 @@ Examples:
 `, version)
 }
 
+func splitScanArgs(args []string) (flagArgs, posArgs []string) {
+	valueFlags := map[string]bool{
+		"-format": true, "--format": true,
+		"-out": true, "--out": true,
+		"-adapters": true, "--adapters": true,
+		"-config": true, "--config": true,
+		"-fail-on": true, "--fail-on": true,
+	}
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		if a == "--" {
+			posArgs = append(posArgs, args[i+1:]...)
+			break
+		}
+		if strings.HasPrefix(a, "-") {
+			flagArgs = append(flagArgs, a)
+			if !strings.Contains(a, "=") && valueFlags[a] && i+1 < len(args) {
+				i++
+				flagArgs = append(flagArgs, args[i])
+			}
+			continue
+		}
+		posArgs = append(posArgs, a)
+	}
+	return flagArgs, posArgs
+}
+
 func runScanCmd(args []string) {
 	fs := flag.NewFlagSet("scan", flag.ExitOnError)
 	format := fs.String("format", "table", "Output format: table, json, markdown, sarif, html")
@@ -84,20 +108,18 @@ func runScanCmd(args []string) {
 	configPath := fs.String("config", "config/adapters.json", "Path to defensive adapters JSON config")
 	failOn := fs.String("fail-on", "", "Exit non-zero if findings meet severity (high, medium, low)")
 	noColor := fs.Bool("no-color", false, "Disable ANSI colors in table output")
-	var flagArgs, posArgs []string
-	for i := 0; i < len(args); i++ {
-		a := args[i]
-		if strings.HasPrefix(a, "-") {
-			flagArgs = append(flagArgs, a)
-			if !strings.Contains(a, "=") && a != "--no-color" && a != "-no-color" && i+1 < len(args) {
-				i++
-				flagArgs = append(flagArgs, args[i])
-			}
-		} else {
-			posArgs = append(posArgs, a)
+	flagArgs, posArgs := splitScanArgs(args)
+	_ = fs.Parse(flagArgs)
+
+	var threshold int
+	if *failOn != "" {
+		switch strings.ToUpper(strings.TrimSpace(*failOn)) {
+		case model.SeverityHigh, model.SeverityMedium, model.SeverityLow:
+			threshold = model.SeverityRank(strings.ToUpper(strings.TrimSpace(*failOn)))
+		default:
+			fatalf("invalid --fail-on value %q (use: high, medium, low)", *failOn)
 		}
 	}
-	_ = fs.Parse(flagArgs)
 
 	target := "."
 	if len(posArgs) > 0 {
@@ -114,36 +136,10 @@ func runScanCmd(args []string) {
 	}
 	allow := parseAllowList(*adapterList)
 
-	findings, err := scanner.ScanDirectory(absTarget)
+	res, err := pipeline.Execute(context.Background(), version, absTarget, absTarget, specs, allow)
 	if err != nil {
 		fatalf("scan failed: %v", err)
 	}
-	extFindings, adapterRes := adapters.RunSelected(context.Background(), specs, absTarget, allow)
-	findings = append(findings, extFindings...)
-
-	sort.SliceStable(findings, func(i, j int) bool {
-		ri, rj := model.SeverityRank(findings[i].Severity), model.SeverityRank(findings[j].Severity)
-		if ri != rj {
-			return ri > rj
-		}
-		return findings[i].ID < findings[j].ID
-	})
-
-	summary, domains := model.ComputeSummary(findings)
-	chkItems, chkSum := checklist.Evaluate(findings)
-	res := model.ScanResult{
-		Tool:             "appsec-hunter",
-		Version:          version,
-		Target:           absTarget,
-		Timestamp:        time.Now().UTC(),
-		Summary:          summary,
-		Domains:          domains,
-		Adapters:         adapterRes,
-		Findings:         findings,
-		Checklist:        chkItems,
-		ChecklistSummary: chkSum,
-	}
-	res.Pipeline = pipeline.Build(res)
 
 	var rendered string
 	switch strings.ToLower(*format) {
@@ -176,14 +172,13 @@ func runScanCmd(args []string) {
 		if err := os.WriteFile(*outPath, []byte(rendered), 0o644); err != nil {
 			fatalf("write output failed: %v", err)
 		}
-		fmt.Printf("Report written to %s (Score: %d/100)\n", *outPath, summary.Score)
+		fmt.Printf("Report written to %s (Score: %d/100)\n", *outPath, res.Summary.Score)
 	} else {
 		fmt.Print(rendered)
 	}
 
-	if *failOn != "" {
-		threshold := model.SeverityRank(strings.ToUpper(*failOn))
-		for _, f := range findings {
+	if threshold > 0 {
+		for _, f := range res.Findings {
 			if f.Severity != model.SeverityPass && model.SeverityRank(f.Severity) >= threshold {
 				os.Exit(1)
 			}
@@ -193,7 +188,7 @@ func runScanCmd(args []string) {
 
 func runServeCmd(args []string) {
 	fs := flag.NewFlagSet("serve", flag.ExitOnError)
-	project := fs.String("project", ".", "Android source project directory to audit")
+	project := fs.String("project", ".", "Android & iOS source project directory to audit")
 	host := fs.String("host", "127.0.0.1", "Bind address (default 127.0.0.1; use 0.0.0.0 only inside Docker)")
 	port := fs.Int("port", 8080, "Port to listen on")
 	configPath := fs.String("config", "config/adapters.json", "Path to defensive adapters JSON config")
@@ -226,7 +221,7 @@ func runDoctorCmd(args []string) {
 		fatalf("%v", err)
 	}
 	fmt.Printf("AppSec Hunter v%s — Environment Check\n", version)
-	fmt.Printf("  %-22s %s\n", "AppSec Hunter XML Core", "OK (built-in)")
+	fmt.Printf("  %-22s %s\n", "AppSec Hunter Core", "OK (Android + iOS built-in)")
 	for _, a := range adapters.CheckAvailability(specs) {
 		state := "OPTIONAL (not installed)"
 		if a.Installed {
@@ -257,7 +252,7 @@ func runAdaptersCmd(args []string) {
 
 func runExplainCmd(args []string) {
 	fs := flag.NewFlagSet("explain", flag.ExitOnError)
-	project := fs.String("project", ".", "Android source project directory")
+	project := fs.String("project", ".", "Android & iOS source project directory")
 	provider := fs.String("provider", "", "AI provider: ollama, gemini, openai")
 	modelName := fs.String("model", "", "Model name override")
 	_ = fs.Parse(args)
@@ -300,7 +295,7 @@ func runMCPCmd(args []string) {
 		args = args[1:]
 	}
 	fs := flag.NewFlagSet("mcp", flag.ExitOnError)
-	project := fs.String("project", ".", "Android source project directory")
+	project := fs.String("project", ".", "Android & iOS source project directory")
 	configPath := fs.String("config", "config/adapters.json", "Path to defensive adapters JSON config")
 	_ = fs.Parse(args)
 

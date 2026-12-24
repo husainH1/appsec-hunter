@@ -14,7 +14,7 @@ import (
 )
 
 func TestServerEndpoints(t *testing.T) {
-	srv := New("0.6.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
+	srv := New("0.7.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
 	h := srv.Handler()
 
 	// 1. /api/results (with checklist + 6-stage pipeline)
@@ -27,8 +27,8 @@ func TestServerEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
 		t.Fatalf("invalid /api/results json: %v", err)
 	}
-	if res["version"] != "0.6.0" {
-		t.Fatalf("expected version 0.6.0, got %v", res["version"])
+	if res["version"] != "0.7.0" {
+		t.Fatalf("expected version 0.7.0, got %v", res["version"])
 	}
 	if chk, ok := res["checklist"].([]any); !ok || len(chk) != 56 {
 		t.Fatalf("expected 56 dual-platform checklist controls, got %T len=%d", res["checklist"], len(chk))
@@ -88,7 +88,7 @@ func makeMultipartUpload(t *testing.T, fieldName, fileName string, data []byte) 
 }
 
 func TestUploadZipAndGuardrails(t *testing.T) {
-	srv := New("0.6.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
+	srv := New("0.7.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
 	h := srv.Handler()
 
 	var zbuf bytes.Buffer

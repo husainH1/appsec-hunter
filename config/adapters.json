@@ -4,9 +4,9 @@
     "name": "Semgrep CE",
     "kind": "Source SAST",
     "binary": "semgrep",
-    "args": ["scan", "--config", "auto", "--json", "--quiet", "{{TARGET}}"],
+    "args": ["scan", "--config", "auto", "--metrics=off", "--disable-version-check", "--json", "--quiet", "{{TARGET}}"],
     "parser": "semgrep-json",
-    "description": "Open-source static code analysis over Kotlin/Java/XML source files.",
+    "description": "Open-source static code analysis over Kotlin/Java/Swift/XML source files.",
     "enabled": true
   },
   {
@@ -16,7 +16,7 @@
     "binary": "gitleaks",
     "args": ["dir", "{{TARGET}}", "--report-format", "json", "--report-path", "-", "--no-banner", "--redact"],
     "parser": "gitleaks-json",
-    "description": "Detects committed API keys, tokens, and credentials with redaction.",
+    "description": "Detects committed API keys, tokens, and secrets with automatic redaction.",
     "enabled": true
   },
   {
@@ -34,7 +34,7 @@
     "name": "OSV-Scanner",
     "kind": "Dependency SCA",
     "binary": "osv-scanner",
-    "args": ["scan", "source", "--format", "json", "{{TARGET}}"],
+    "args": ["scan", "source", "-r", "--format", "json", "{{TARGET}}"],
     "parser": "osv-json",
     "description": "Google's open-source vulnerability scanner backed by osv.dev.",
     "enabled": true
@@ -46,7 +46,7 @@
     "binary": "bash",
     "args": ["scripts/hygiene-check.sh", "{{TARGET}}"],
     "parser": "bash-json",
-    "description": "Checks .gitignore hygiene, security config presence, and repo defaults.",
+    "description": "Checks .gitignore hygiene, security config presence, and safe repo defaults.",
     "enabled": true
   }
 ]

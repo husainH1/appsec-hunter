@@ -34,9 +34,9 @@ func DefaultSpecs() []Spec {
 			Name:        "Semgrep CE",
 			Kind:        "Source SAST",
 			Binary:      "semgrep",
-			Args:        []string{"scan", "--config", "auto", "--json", "--quiet", "{{TARGET}}"},
+			Args:        []string{"scan", "--config", "auto", "--metrics=off", "--disable-version-check", "--json", "--quiet", "{{TARGET}}"},
 			Parser:      "semgrep-json",
-			Description: "Open-source static code analysis over Kotlin/Java/XML source files.",
+			Description: "Open-source static code analysis over Kotlin/Java/Swift/XML source files.",
 			Enabled:     true,
 		},
 		{
@@ -64,7 +64,7 @@ func DefaultSpecs() []Spec {
 			Name:        "OSV-Scanner",
 			Kind:        "Dependency SCA",
 			Binary:      "osv-scanner",
-			Args:        []string{"scan", "source", "--format", "json", "{{TARGET}}"},
+			Args:        []string{"scan", "source", "-r", "--format", "json", "{{TARGET}}"},
 			Parser:      "osv-json",
 			Description: "Google's open-source vulnerability scanner backed by osv.dev.",
 			Enabled:     true,
@@ -127,13 +127,14 @@ func CheckAvailability(specs []Spec) []model.AdapterResult {
 
 func isInstalled(s Spec) bool {
 	if s.ID == "bash-hygiene" {
+		if len(s.Args) == 0 {
+			return false
+		}
 		if _, err := exec.LookPath("bash"); err != nil {
 			return false
 		}
-		if _, err := os.Stat(resolveScript(s.Args[0])); err == nil {
-			return true
-		}
-		return false
+		_, err := os.Stat(resolveScript(s.Args[0]))
+		return err == nil
 	}
 	_, err := exec.LookPath(s.Binary)
 	return err == nil
@@ -216,7 +217,7 @@ func RunSelected(ctx context.Context, specs []Spec, target string, allowIDs map[
 		res.DurationMs = time.Since(start).Milliseconds()
 
 		// Many security linters return exit code 1 when findings are detected — parse stdout first.
-		parsed := parseAdapterOutput(s, stdout.Bytes())
+		parsed, parseErr := parseAdapterOutput(s, stdout.Bytes())
 		if len(parsed) > 0 {
 			allFindings = append(allFindings, parsed...)
 			res.Findings = len(parsed)
@@ -229,6 +230,9 @@ func RunSelected(ctx context.Context, specs []Spec, target string, allowIDs map[
 				errMsg = runErr.Error()
 			}
 			res.Message = truncate(errMsg, 180)
+		} else if parseErr != nil {
+			res.Status = "error"
+			res.Message = truncate("invalid adapter JSON output: "+parseErr.Error(), 180)
 		} else {
 			res.Status = "ok"
 			res.Message = "0 issues reported"
@@ -239,10 +243,10 @@ func RunSelected(ctx context.Context, specs []Spec, target string, allowIDs map[
 	return allFindings, results
 }
 
-func parseAdapterOutput(s Spec, raw []byte) []model.Finding {
+func parseAdapterOutput(s Spec, raw []byte) ([]model.Finding, error) {
 	trimmed := bytes.TrimSpace(raw)
 	if len(trimmed) == 0 {
-		return nil
+		return nil, nil
 	}
 	switch s.Parser {
 	case "semgrep-json":
@@ -255,14 +259,18 @@ func parseAdapterOutput(s Spec, raw []byte) []model.Finding {
 		return parseOSV(s.Name, trimmed)
 	case "bash-json":
 		var fs []model.Finding
-		if err := json.Unmarshal(trimmed, &fs); err == nil {
-			return fs
+		if err := json.Unmarshal(trimmed, &fs); err != nil {
+			return nil, err
 		}
+		return fs, nil
+	case "none", "":
+		return nil, nil
+	default:
+		return nil, fmt.Errorf("unknown parser %q", s.Parser)
 	}
-	return nil
 }
 
-func parseSemgrep(engine string, raw []byte) []model.Finding {
+func parseSemgrep(engine string, raw []byte) ([]model.Finding, error) {
 	var payload struct {
 		Results []struct {
 			CheckID string `json:"check_id"`
@@ -277,7 +285,7 @@ func parseSemgrep(engine string, raw []byte) []model.Finding {
 		} `json:"results"`
 	}
 	if err := json.Unmarshal(raw, &payload); err != nil {
-		return nil
+		return nil, err
 	}
 	out := make([]model.Finding, 0, len(payload.Results))
 	for i, r := range payload.Results {
@@ -302,10 +310,10 @@ func parseSemgrep(engine string, raw []byte) []model.Finding {
 			Weight:      weight,
 		})
 	}
-	return out
+	return out, nil
 }
 
-func parseGitleaks(engine string, raw []byte) []model.Finding {
+func parseGitleaks(engine string, raw []byte) ([]model.Finding, error) {
 	var leaks []struct {
 		RuleID      string `json:"RuleID"`
 		Description string `json:"Description"`
@@ -313,7 +321,7 @@ func parseGitleaks(engine string, raw []byte) []model.Finding {
 		StartLine   int    `json:"StartLine"`
 	}
 	if err := json.Unmarshal(raw, &leaks); err != nil {
-		return nil
+		return nil, err
 	}
 	out := make([]model.Finding, 0, len(leaks))
 	for i, l := range leaks {
@@ -330,10 +338,21 @@ func parseGitleaks(engine string, raw []byte) []model.Finding {
 			Weight:      12,
 		})
 	}
-	return out
+	return out, nil
 }
 
-func parseTrivy(engine string, raw []byte) []model.Finding {
+func trivySeverity(raw string) (string, int) {
+	switch strings.ToUpper(raw) {
+	case "CRITICAL", "HIGH":
+		return model.SeverityHigh, 10
+	case "MEDIUM":
+		return model.SeverityMedium, 6
+	default:
+		return model.SeverityLow, 3
+	}
+}
+
+func parseTrivy(engine string, raw []byte) ([]model.Finding, error) {
 	var doc struct {
 		Results []struct {
 			Target          string `json:"Target"`
@@ -344,23 +363,24 @@ func parseTrivy(engine string, raw []byte) []model.Finding {
 				Severity        string `json:"Severity"`
 				Title           string `json:"Title"`
 			} `json:"Vulnerabilities"`
+			Misconfigurations []struct {
+				ID          string `json:"ID"`
+				Title       string `json:"Title"`
+				Description string `json:"Description"`
+				Resolution  string `json:"Resolution"`
+				Severity    string `json:"Severity"`
+				Status      string `json:"Status"`
+			} `json:"Misconfigurations"`
 		} `json:"Results"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil
+		return nil, err
 	}
 	var out []model.Finding
 	idx := 1
 	for _, r := range doc.Results {
 		for _, v := range r.Vulnerabilities {
-			sev := model.SeverityLow
-			weight := 3
-			switch strings.ToUpper(v.Severity) {
-			case "CRITICAL", "HIGH":
-				sev, weight = model.SeverityHigh, 10
-			case "MEDIUM":
-				sev, weight = model.SeverityMedium, 6
-			}
+			sev, weight := trivySeverity(v.Severity)
 			fix := "Review dependency upgrade options."
 			if v.FixedVersion != "" {
 				fix = "Upgrade " + v.PkgName + " to version " + v.FixedVersion + " or newer."
@@ -378,11 +398,33 @@ func parseTrivy(engine string, raw []byte) []model.Finding {
 			})
 			idx++
 		}
+		for _, m := range r.Misconfigurations {
+			if strings.EqualFold(m.Status, "PASS") {
+				continue
+			}
+			sev, weight := trivySeverity(m.Severity)
+			fix := strings.TrimSpace(m.Resolution)
+			if fix == "" {
+				fix = "Review configuration hardening guidance for " + m.ID + "."
+			}
+			out = append(out, model.Finding{
+				ID:          fmt.Sprintf("TV-MC-%03d", idx),
+				Severity:    sev,
+				Engine:      engine,
+				MASVS:       "MASVS-PLATFORM",
+				Title:       fmt.Sprintf("%s: %s", m.ID, m.Title),
+				File:        r.Target,
+				Summary:     m.Description,
+				Remediation: fix,
+				Weight:      weight,
+			})
+			idx++
+		}
 	}
-	return out
+	return out, nil
 }
 
-func parseOSV(engine string, raw []byte) []model.Finding {
+func parseOSV(engine string, raw []byte) ([]model.Finding, error) {
 	var doc struct {
 		Results []struct {
 			Source struct {
@@ -394,36 +436,46 @@ func parseOSV(engine string, raw []byte) []model.Finding {
 					Version string `json:"version"`
 				} `json:"package"`
 				Vulnerabilities []struct {
-					ID      string `json:"id"`
-					Summary string `json:"summary"`
+					ID               string `json:"id"`
+					Summary          string `json:"summary"`
+					DatabaseSpecific struct {
+						Severity string `json:"severity"`
+					} `json:"database_specific"`
 				} `json:"vulnerabilities"`
 			} `json:"packages"`
 		} `json:"results"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
-		return nil
+		return nil, err
 	}
 	var out []model.Finding
 	idx := 1
 	for _, r := range doc.Results {
 		for _, p := range r.Packages {
 			for _, v := range p.Vulnerabilities {
+				sev, weight := model.SeverityMedium, 6
+				switch strings.ToUpper(v.DatabaseSpecific.Severity) {
+				case "CRITICAL", "HIGH":
+					sev, weight = model.SeverityHigh, 10
+				case "LOW":
+					sev, weight = model.SeverityLow, 3
+				}
 				out = append(out, model.Finding{
 					ID:          fmt.Sprintf("OSV-%03d", idx),
-					Severity:    model.SeverityMedium,
+					Severity:    sev,
 					Engine:      engine,
 					MASVS:       "MASVS-CODE",
 					Title:       fmt.Sprintf("%s in %s@%s", v.ID, p.Package.Name, p.Package.Version),
 					File:        r.Source.Path,
 					Summary:     v.Summary,
 					Remediation: "Upgrade package to a patched release according to the OSV advisory.",
-					Weight:      6,
+					Weight:      weight,
 				})
 				idx++
 			}
 		}
 	}
-	return out
+	return out, nil
 }
 
 func truncate(s string, max int) string {

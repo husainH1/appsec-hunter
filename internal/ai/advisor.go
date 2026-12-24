@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -15,7 +16,10 @@ import (
 	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
-var redactRe = regexp.MustCompile(`(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-]{8,}["']?`)
+var (
+	redactRe = regexp.MustCompile(`(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-]{8,}["']?`)
+	bearerRe = regexp.MustCompile(`(?i)(bearer\s+)[A-Za-z0-9_\-\.=]{12,}`)
+)
 
 // Config controls optional, privacy-first BYO / local AI remediation explanations.
 type Config struct {
@@ -63,26 +67,30 @@ func Explain(ctx context.Context, cfg Config, f model.Finding) (string, error) {
 	}
 }
 
-// Redact removes credential-like assignments before text leaves the process.
+// Redact removes credential-like assignments and bearer tokens before text leaves the process.
 func Redact(text string) string {
-	return redactRe.ReplaceAllString(text, "$1=[REDACTED]")
+	out := redactRe.ReplaceAllString(text, "$1=[REDACTED]")
+	return bearerRe.ReplaceAllString(out, "$1[REDACTED]")
 }
 
 func buildDefensivePrompt(f model.Finding) string {
 	return fmt.Sprintf(
-		"You are a defensive Android Application Security engineer. Explain the following OWASP MASVS configuration finding clearly for a developer, outline its business/security risk, and provide a concise hardened configuration fix. Do not provide exploitation steps or bypass techniques.\n\nID: %s\nSeverity: %s\nControl: %s\nTitle: %s\nFile: %s\nSummary: %s\nCurrent: %s\nSuggested Fix: %s",
+		"You are a defensive Android & iOS Application Security engineer. Explain the following OWASP MASVS configuration finding clearly for a developer, outline its business/security risk, and provide a concise hardened configuration fix. Do not provide exploitation steps or bypass techniques.\n\nID: %s\nSeverity: %s\nControl: %s\nTitle: %s\nFile: %s\nSummary: %s\nCurrent: %s\nSuggested Fix: %s",
 		f.ID, f.Severity, f.MASVS, f.Title, f.File, Redact(f.Summary), Redact(f.Current), Redact(f.Remediation),
 	)
 }
 
 func callOllama(ctx context.Context, cfg Config, prompt string) (string, error) {
-	body, _ := json.Marshal(map[string]any{
+	body, err := json.Marshal(map[string]any{
 		"model":  cfg.Model,
 		"prompt": prompt,
 		"stream": false,
 	})
-	url := strings.TrimRight(cfg.Host, "/") + "/api/generate"
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	endpoint := strings.TrimRight(cfg.Host, "/") + "/api/generate"
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
@@ -115,13 +123,16 @@ func callOpenAI(ctx context.Context, cfg Config, prompt string) (string, error) 
 	if base == "" {
 		base = "https://api.openai.com/v1"
 	}
-	body, _ := json.Marshal(map[string]any{
+	body, err := json.Marshal(map[string]any{
 		"model": cfg.Model,
 		"messages": []map[string]string{
-			{"role": "system", "content": "You provide concise defensive Android security remediation advice."},
+			{"role": "system", "content": "You provide concise defensive Android & iOS security remediation advice."},
 			{"role": "user", "content": prompt},
 		},
 	})
+	if err != nil {
+		return "", err
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(base, "/")+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
 		return "", err
@@ -159,17 +170,25 @@ func callGemini(ctx context.Context, cfg Config, prompt string) (string, error) 
 	if key == "" {
 		return "", fmt.Errorf("GEMINI_API_KEY is not set")
 	}
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", cfg.Model, key)
-	body, _ := json.Marshal(map[string]any{
+	base := strings.TrimSpace(os.Getenv("GEMINI_BASE_URL"))
+	if base == "" {
+		base = "https://generativelanguage.googleapis.com"
+	}
+	endpoint := fmt.Sprintf("%s/v1beta/models/%s:generateContent", strings.TrimRight(base, "/"), url.PathEscape(cfg.Model))
+	body, err := json.Marshal(map[string]any{
 		"contents": []map[string]any{
 			{"parts": []map[string]string{{"text": prompt}}},
 		},
 	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-goog-api-key", key)
 	client := &http.Client{Timeout: 45 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {

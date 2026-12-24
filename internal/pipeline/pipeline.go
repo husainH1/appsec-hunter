@@ -1,11 +1,52 @@
 package pipeline
 
 import (
+	"context"
 	"fmt"
+	"sort"
 	"strings"
+	"time"
 
+	"github.com/husainH1/appsec-hunter/internal/adapters"
+	"github.com/husainH1/appsec-hunter/internal/checklist"
 	"github.com/husainH1/appsec-hunter/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/scanner"
 )
+
+// Execute runs the full defensive scan, optional adapters, scoring, checklist mapping, and 6-stage pipeline builder.
+func Execute(ctx context.Context, version, dir, displayTarget string, specs []adapters.Spec, allow map[string]bool) (model.ScanResult, error) {
+	findings, err := scanner.ScanDirectory(dir)
+	if err != nil {
+		return model.ScanResult{}, err
+	}
+	extFindings, adapterRes := adapters.RunSelected(ctx, specs, dir, allow)
+	findings = append(findings, extFindings...)
+
+	sort.SliceStable(findings, func(i, j int) bool {
+		ri, rj := model.SeverityRank(findings[i].Severity), model.SeverityRank(findings[j].Severity)
+		if ri != rj {
+			return ri > rj
+		}
+		return findings[i].ID < findings[j].ID
+	})
+
+	summary, domains := model.ComputeSummary(findings)
+	chkItems, chkSum := checklist.Evaluate(findings)
+	res := model.ScanResult{
+		Tool:             "appsec-hunter",
+		Version:          version,
+		Target:           displayTarget,
+		Timestamp:        time.Now().UTC(),
+		Summary:          summary,
+		Domains:          domains,
+		Adapters:         adapterRes,
+		Findings:         findings,
+		Checklist:        chkItems,
+		ChecklistSummary: chkSum,
+	}
+	res.Pipeline = Build(res)
+	return res, nil
+}
 
 // Build computes the 6-stage structured defensive AppSec workflow summary from a completed ScanResult.
 func Build(res model.ScanResult) []model.PipelineStage {

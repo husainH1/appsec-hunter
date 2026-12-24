@@ -4,16 +4,16 @@ import (
 	"context"
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
-	"sort"
 	"sync"
 	"time"
 
 	"github.com/husainH1/appsec-hunter/internal/adapters"
 	"github.com/husainH1/appsec-hunter/internal/ai"
-	"github.com/husainH1/appsec-hunter/internal/checklist"
 	"github.com/husainH1/appsec-hunter/internal/model"
 	"github.com/husainH1/appsec-hunter/internal/pipeline"
 	"github.com/husainH1/appsec-hunter/internal/report"
@@ -39,41 +39,21 @@ type Server struct {
 // New creates a new Web GUI Server bound to the given project directory.
 func New(version, target string, specs []adapters.Spec) *Server {
 	s := &Server{version: version, target: target, specs: specs}
-	s.runScan(context.Background(), nil)
+	_, _ = s.runScan(context.Background(), nil)
 	return s
 }
 
-func (s *Server) runScan(ctx context.Context, allowIDs map[string]bool) model.ScanResult {
+func (s *Server) runScan(ctx context.Context, allowIDs map[string]bool) (model.ScanResult, error) {
 	return s.scanDir(ctx, s.target, s.target, allowIDs)
 }
 
-func (s *Server) scanDir(ctx context.Context, dir, displayTarget string, allowIDs map[string]bool) model.ScanResult {
-	findings, _ := scanner.ScanDirectory(dir)
-	extFindings, adapterRes := adapters.RunSelected(ctx, s.specs, dir, allowIDs)
-	findings = append(findings, extFindings...)
-	sort.SliceStable(findings, func(i, j int) bool {
-		ri, rj := model.SeverityRank(findings[i].Severity), model.SeverityRank(findings[j].Severity)
-		if ri != rj {
-			return ri > rj
-		}
-		return findings[i].ID < findings[j].ID
-	})
-	summary, domains := model.ComputeSummary(findings)
-	chkItems, chkSum := checklist.Evaluate(findings)
-	now := time.Now().UTC()
-	res := model.ScanResult{
-		Tool:             "appsec-hunter",
-		Version:          s.version,
-		Target:           displayTarget,
-		Timestamp:        now,
-		Summary:          summary,
-		Domains:          domains,
-		Adapters:         adapterRes,
-		Findings:         findings,
-		Checklist:        chkItems,
-		ChecklistSummary: chkSum,
+func (s *Server) scanDir(ctx context.Context, dir, displayTarget string, allowIDs map[string]bool) (model.ScanResult, error) {
+	res, err := pipeline.Execute(ctx, s.version, dir, displayTarget, s.specs, allowIDs)
+	if err != nil {
+		return model.ScanResult{}, err
 	}
-	res.Pipeline = pipeline.Build(res)
+	now := time.Now().UTC()
+	res.Timestamp = now
 
 	s.mu.Lock()
 	s.seq++
@@ -82,19 +62,19 @@ func (s *Server) scanDir(ctx context.Context, dir, displayTarget string, allowID
 		ID:        fmt.Sprintf("RUN-%03d", s.seq),
 		Target:    displayTarget,
 		Timestamp: now,
-		Score:     summary.Score,
-		High:      summary.High,
-		Medium:    summary.Medium,
-		Low:       summary.Low + summary.Info,
-		Pass:      summary.Pass,
-		Total:     summary.Total,
+		Score:     res.Summary.Score,
+		High:      res.Summary.High,
+		Medium:    res.Summary.Medium,
+		Low:       res.Summary.Low + res.Summary.Info,
+		Pass:      res.Summary.Pass,
+		Total:     res.Summary.Total,
 	}
 	s.history = append([]model.HistoryEntry{entry}, s.history...)
 	if len(s.history) > maxHistoryEntries {
 		s.history = s.history[:maxHistoryEntries]
 	}
 	s.mu.Unlock()
-	return res
+	return res, nil
 }
 
 // Handler returns the HTTP mux for the Web GUI and API endpoints.
@@ -126,12 +106,21 @@ func (s *Server) Handler() http.Handler {
 		var req struct {
 			Adapters []string `json:"adapters"`
 		}
-		_ = json.NewDecoder(r.Body).Decode(&req)
+		if r.Body != nil {
+			if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20)).Decode(&req); err != nil && !errors.Is(err, io.EOF) {
+				writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON body"})
+				return
+			}
+		}
 		allow := map[string]bool{}
 		for _, id := range req.Adapters {
 			allow[id] = true
 		}
-		res := s.runScan(r.Context(), allow)
+		res, err := s.runScan(r.Context(), allow)
+		if err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+			return
+		}
 		writeJSON(w, http.StatusOK, res)
 	})
 
@@ -224,14 +213,22 @@ func (s *Server) Handler() http.Handler {
 		s.mu.RUnlock()
 		switch fmtName {
 		case "json":
-			b, _ := report.FormatJSON(res)
+			b, err := report.FormatJSON(res)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to format JSON report"})
+				return
+			}
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = w.Write(b)
 		case "md":
 			w.Header().Set("Content-Type", "text/markdown; charset=utf-8")
 			_, _ = w.Write([]byte(report.FormatMarkdown(res)))
 		case "sarif":
-			b, _ := report.FormatSARIF(res)
+			b, err := report.FormatSARIF(res)
+			if err != nil {
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to format SARIF report"})
+				return
+			}
 			w.Header().Set("Content-Type", "application/sarif+json")
 			_, _ = w.Write(b)
 		case "html":

@@ -81,7 +81,7 @@ fi
 while true; do
   echo
   echo -e "${C_CYAN}╭──────────────────────────────────────────────────────────╮${C_RESET}"
-  echo -e "${C_CYAN}│${C_RESET}  ${C_BOLD}${C_EMERALD}APPSEC HUNTER v0.6.0${C_RESET} ${C_DIM}• Mobile AppSec Web Pipeline${C_RESET}        ${C_CYAN}│${C_RESET}"
+  echo -e "${C_CYAN}│${C_RESET}  ${C_BOLD}${C_EMERALD}APPSEC HUNTER v0.7.0${C_RESET} ${C_DIM}• Mobile AppSec Web Pipeline${C_RESET}        ${C_CYAN}│${C_RESET}"
   echo -e "${C_CYAN}├──────────────────────────────────────────────────────────┤${C_RESET}"
   printf "${C_CYAN}│${C_RESET}  Target: %-48.48s${C_CYAN}│${C_RESET}\n" "$DEFAULT_PROJECT"
   echo -e "${C_CYAN}├──────────────────────────────────────────────────────────┤${C_RESET}"

@@ -256,13 +256,17 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 
 	if extracted == 0 {
 		writeJSON(w, http.StatusUnprocessableEntity, map[string]string{
-			"error": "No scannable Android source-config files found (expected AndroidManifest.xml, network_security_config.xml, build.gradle(.kts), *.properties, .env, or .gitignore).",
+			"error": "No scannable Android or iOS source-config files found (expected AndroidManifest.xml, network_security_config.xml, build.gradle(.kts), *.kt, *.java, Info.plist, *.entitlements, *.swift, *.m, *.properties, .env, or .gitignore).",
 		})
 		return
 	}
 
 	label := "uploaded: " + strings.Join(displayNames, ", ")
-	res := s.scanDir(r.Context(), tmpDir, label, nil)
+	res, err := s.scanDir(r.Context(), tmpDir, label, nil)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return
+	}
 	writeJSON(w, http.StatusOK, uploadResponse{
 		Result:         res,
 		UploadedName:   strings.Join(displayNames, ", "),

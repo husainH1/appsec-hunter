@@ -11,8 +11,25 @@ fi
 
 findings=()
 
+json_escape() {
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\"/\\\"}"
+  s="${s//$'\n'/\\n}"
+  s="${s//$'\r'/\\r}"
+  s="${s//$'\t'/\\t}"
+  printf '%s' "$s"
+}
+
 add_finding() {
-  local id="$1" sev="$2" masvs="$3" title="$4" file="$5" summary="$6" fix="$7" weight="$8"
+  local id sev masvs title file summary fix weight="$8"
+  id="$(json_escape "$1")"
+  sev="$(json_escape "$2")"
+  masvs="$(json_escape "$3")"
+  title="$(json_escape "$4")"
+  file="$(json_escape "$5")"
+  summary="$(json_escape "$6")"
+  fix="$(json_escape "$7")"
   findings+=("{\"id\":\"${id}\",\"severity\":\"${sev}\",\"engine\":\"Bash Hygiene\",\"masvs\":\"${masvs}\",\"title\":\"${title}\",\"file\":\"${file}\",\"summary\":\"${summary}\",\"remediation\":\"${fix}\",\"weight\":${weight}}")
 }
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AppSec Hunter v0.6 — Mobile AppSec Pipeline</title>
+  <title>AppSec Hunter v0.7 — Android &amp; iOS Security Auditor</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2L20 5.4V11.8C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.8V5.4L12 2Z' stroke='%2300e5a0' stroke-width='2' fill='%230a1222'/%3E%3Cpath d='M8.7 12.2L11 14.5L15.6 9.6' stroke='%2322d3ee' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -391,7 +391,7 @@
           <div style="min-width:0;">
             <h1 class="brand-title">
               <span class="brand-grad">AppSec Hunter</span>
-              <span id="verBadge" class="ver-pill mono">v0.6.0</span>
+              <span id="verBadge" class="ver-pill mono">v0.7.0</span>
             </h1>
             <div class="meta-line mono">
               <span class="live-dot">Loopback Only</span>
@@ -878,7 +878,7 @@
       const score = Number(s.score ?? 0);
       const g = gradeFor(score);
 
-      document.getElementById('verBadge').textContent = `v${STATE.version || '0.6.0'}`;
+      document.getElementById('verBadge').textContent = `v${STATE.version || '0.7.0'}`;
       document.getElementById('targetLabel').textContent = STATE.target || '.';
       if (STATE.timestamp) {
         const d = new Date(STATE.timestamp);
