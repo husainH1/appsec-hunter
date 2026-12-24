@@ -31,10 +31,15 @@ type uploadResponse struct {
 func isScannableFile(name string) bool {
 	base := strings.ToLower(filepath.Base(name))
 	switch base {
-	case "androidmanifest.xml", "network_security_config.xml", "build.gradle", "build.gradle.kts", ".env", ".gitignore":
+	case "androidmanifest.xml", "network_security_config.xml", "build.gradle", "build.gradle.kts", ".env", ".gitignore", "info.plist":
 		return true
 	}
-	return strings.HasSuffix(base, ".properties") || strings.HasSuffix(base, ".kt") || strings.HasSuffix(base, ".java")
+	for _, ext := range []string{".properties", ".kt", ".java", ".swift", ".m", ".entitlements"} {
+		if strings.HasSuffix(base, ext) {
+			return true
+		}
+	}
+	return false
 }
 
 func isIgnoredPath(slashPath string) bool {

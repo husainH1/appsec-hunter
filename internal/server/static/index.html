@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AppSec Hunter v0.4 — Android Security Command Center</title>
+  <title>AppSec Hunter v0.5 — Android &amp; iOS Security Command Center</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2L20 5.4V11.8C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.8V5.4L12 2Z' stroke='%2300e5a0' stroke-width='2' fill='%230a1222'/%3E%3Cpath d='M8.7 12.2L11 14.5L15.6 9.6' stroke='%2322d3ee' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -260,7 +260,19 @@
     .sev.OPT { color: var(--muted); border-color: rgba(148,163,184,.28); background: rgba(148,163,184,.08); }
 
     /* Inspector */
-    .inspector { position: sticky; top: 138px; }
+    .inspector { position: sticky; top: 146px; }
+    .plat-pill {
+      font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+      letter-spacing: .04em; text-transform: uppercase;
+      border: 1px solid rgba(56,189,248,.35); background: rgba(56,189,248,.1); color: var(--accent);
+    }
+    .plat-pill.ios { border-color: rgba(167,139,250,.38); background: rgba(167,139,250,.12); color: var(--violet); }
+    @media (max-width: 980px) {
+      .topbar, .inspector { position: static; top: auto; }
+      .wrap { padding: 14px 12px 36px; }
+      .brand-title { font-size: 18px; }
+      .meta-line #targetLabel { max-width: 240px !important; }
+    }
     .code-head {
       display: flex; align-items: center; justify-content: space-between;
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
@@ -379,7 +391,7 @@
           <div style="min-width:0;">
             <h1 class="brand-title">
               <span class="brand-grad">AppSec Hunter</span>
-              <span id="verBadge" class="ver-pill mono">v0.3.0</span>
+              <span id="verBadge" class="ver-pill mono">v0.5.0</span>
             </h1>
             <div class="meta-line mono">
               <span class="live-dot">Loopback Only</span>
@@ -576,6 +588,8 @@
                 <option value="manifest">AndroidManifest.xml</option>
                 <option value="network">network_security_config.xml</option>
                 <option value="gradle">build.gradle(.kts)</option>
+                <option value="plist">iOS Info.plist</option>
+                <option value="swift">iOS Swift Source</option>
               </select>
               <button class="btn btn-sm" onclick="loadSampleSnippet()">Load Sample</button>
             </div>
@@ -622,8 +636,8 @@
       <div class="card">
         <div class="row" style="margin-bottom:14px;">
           <div>
-            <strong style="font-size:16px;">Drag &amp; Drop Android Project Upload <span class="ver-pill mono" style="margin-left:6px;">Up to 150 MB</span></strong>
-            <div class="sub">Drop an Android source <span class="mono">.zip</span> archive or individual source/config files (<span class="mono">AndroidManifest.xml</span>, <span class="mono">network_security_config.xml</span>, <span class="mono">build.gradle(.kts)</span>, <span class="mono">*.properties</span>, <span class="mono">.env</span>, <span class="mono">*.kt</span>, <span class="mono">*.java</span>). Only scannable files are extracted locally with zip-slip protection — assets and binaries are ignored.</div>
+            <strong style="font-size:16px;">Drag &amp; Drop Mobile Project Upload <span class="ver-pill mono" style="margin-left:6px;">Up to 150 MB</span></strong>
+            <div class="sub">Drop an Android or iOS source <span class="mono">.zip</span> archive or individual files (<span class="mono">AndroidManifest.xml</span>, <span class="mono">network_security_config.xml</span>, <span class="mono">build.gradle(.kts)</span>, <span class="mono">*.kt</span>, <span class="mono">*.java</span>, <span class="mono">Info.plist</span>, <span class="mono">*.entitlements</span>, <span class="mono">*.swift</span>, <span class="mono">*.m</span>, <span class="mono">*.properties</span>, <span class="mono">.env</span>). Only scannable files are extracted locally with zip-slip protection — assets and binaries are ignored.</div>
           </div>
         </div>
 
@@ -631,14 +645,14 @@
           <div class="drop-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           </div>
-          <div style="font-size:16px;font-weight:700;color:var(--fg);">Drop your Android project <span class="mono" style="color:var(--primary);">.zip</span> here</div>
+          <div style="font-size:16px;font-weight:700;color:var(--fg);">Drop your Android or iOS project <span class="mono" style="color:var(--primary);">.zip</span> here</div>
           <div class="sub" style="margin-top:6px;">or click to browse from your computer • 100% local loopback scan</div>
           <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
             <span class="ver-pill mono">Zip-Slip Protected</span>
             <span class="ver-pill mono" style="color:var(--accent);background:var(--accent-dim);border-color:rgba(56,189,248,.35);">Auto-Redacts Secrets</span>
             <span class="ver-pill mono" style="color:var(--violet);background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.35);">Temp Dir Auto-Cleaned</span>
           </div>
-          <input id="uploadInput" type="file" multiple accept=".zip,.apk,.xml,.gradle,.kts,.properties,.env,.gitignore,.kt,.java" class="hidden" onchange="if(this.files && this.files.length) uploadFiles(this.files);" />
+          <input id="uploadInput" type="file" multiple accept=".zip,.apk,.xml,.gradle,.kts,.properties,.env,.gitignore,.kt,.java,.plist,.entitlements,.swift,.m" class="hidden" onchange="if(this.files && this.files.length) uploadFiles(this.files);" />
         </div>
 
         <div id="uploadStatus" class="upload-status hidden">
@@ -653,14 +667,19 @@
       <div class="card">
         <div class="row" style="margin-bottom:14px;">
           <div>
-            <strong style="font-size:16px;">OWASP MASVS / MASTG Android Security Checklist <span id="chkCovBadge" class="ver-pill mono" style="margin-left:6px;">0% Automated</span></strong>
-            <div class="sub">38 structured defensive controls mapped automatically across all 7 Android security categories — click any linked finding ID to open its fix in the Dashboard inspector.</div>
+            <strong style="font-size:16px;">OWASP MASVS / MASTG Mobile Security Checklist <span id="chkCovBadge" class="ver-pill mono" style="margin-left:6px;">0% Automated</span></strong>
+            <div class="sub">56 structured defensive controls (38 Android + 18 iOS) — click any linked finding ID to jump straight to its fix in the Remediation Inspector.</div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select id="chkCatFilter" onchange="renderChecklist()">
+            <select id="chkPlatformFilter" onchange="renderChecklist(true)">
+              <option value="ALL">All Platforms</option>
+              <option value="android">Android (38)</option>
+              <option value="ios">iOS (18)</option>
+            </select>
+            <select id="chkCatFilter" onchange="renderChecklist(false)">
               <option value="ALL">All Categories</option>
             </select>
-            <select id="chkStatusFilter" onchange="renderChecklist()">
+            <select id="chkStatusFilter" onchange="renderChecklist(false)">
               <option value="ALL">All Statuses</option>
               <option value="FAIL">Fail</option>
               <option value="PASS">Pass</option>
@@ -702,7 +721,9 @@
     const SAMPLES = {
       manifest: `<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <uses-permission android:name="android.permission.READ_SMS" />\n  <application\n    android:debuggable="true"\n    android:allowBackup="true"\n    android:usesCleartextTraffic="true">\n    <activity android:name=".ExportedSecretActivity" android:exported="true" />\n  </application>\n</manifest>`,
       network: `<network-security-config>\n  <base-config cleartextTrafficPermitted="true">\n    <trust-anchors>\n      <certificates src="system" />\n      <certificates src="user" />\n    </trust-anchors>\n  </base-config>\n</network-security-config>`,
-      gradle: `android {\n  defaultConfig {\n    minSdkVersion 21\n    targetSdkVersion 32\n  }\n  buildTypes {\n    release {\n      debuggable true\n      minifyEnabled false\n    }\n  }\n}\ndependencies {\n  implementation 'com.squareup.okhttp3:okhttp:4.+'\n}`
+      gradle: `android {\n  defaultConfig {\n    minSdkVersion 21\n    targetSdkVersion 32\n  }\n  buildTypes {\n    release {\n      debuggable true\n      minifyEnabled false\n    }\n  }\n}\ndependencies {\n  implementation 'com.squareup.okhttp3:okhttp:4.+'\n}`,
+      plist: `<?xml version="1.0" encoding="UTF-8"?>\n<plist version="1.0">\n<dict>\n  <key>NSAppTransportSecurity</key>\n  <dict>\n    <key>NSAllowsArbitraryLoads</key><true/>\n  </dict>\n  <key>UIFileSharingEnabled</key><true/>\n  <key>CFBundleURLTypes</key>\n  <array><dict><key>CFBundleURLSchemes</key><array><string>myapp</string></array></dict></array>\n</dict>\n</plist>`,
+      swift: `import Foundation\nclass AuthService {\n  let apiKey = "ExampleHardcodedKey12345"\n  func login(token: String) {\n    print("auth token=\\(token)")\n    UserDefaults.standard.set(token, forKey: "session_token")\n    let h = CC_MD5(nil, 0, nil)\n    let web = UIWebView()\n  }\n}`
     };
 
     function esc(s) {
@@ -857,7 +878,7 @@
       const score = Number(s.score ?? 0);
       const g = gradeFor(score);
 
-      document.getElementById('verBadge').textContent = `v${STATE.version || '0.4.0'}`;
+      document.getElementById('verBadge').textContent = `v${STATE.version || '0.5.0'}`;
       document.getElementById('targetLabel').textContent = STATE.target || '.';
       if (STATE.timestamp) {
         const d = new Date(STATE.timestamp);
@@ -894,7 +915,7 @@
       renderFindings();
       renderDetail();
       renderAdapters();
-      renderChecklist();
+      renderChecklist(true);
     }
 
     function jumpToFinding(id) {
@@ -909,35 +930,39 @@
       renderDetail();
     }
 
-    function renderChecklist() {
-      const items = STATE.checklist || [];
-      const sum = STATE.checklist_summary || { total: items.length, pass: 0, fail: 0, manual: 0, coverage_pct: 0 };
-      document.getElementById('cTotal').textContent = sum.total || 0;
-      document.getElementById('cPass').textContent = sum.pass || 0;
-      document.getElementById('cFail').textContent = sum.fail || 0;
-      document.getElementById('cManual').textContent = sum.manual || 0;
-      document.getElementById('chkCovBadge').textContent = `${sum.coverage_pct || 0}% Automated`;
+    function renderChecklist(resetCats) {
+      const allItems = STATE.checklist || [];
+      const plat = document.getElementById('chkPlatformFilter').value || 'ALL';
+      const byPlat = allItems.filter(it => plat === 'ALL' || (it.platform || 'android') === plat);
+
+      const pCount = byPlat.filter(i => i.status === 'PASS').length;
+      const fCount = byPlat.filter(i => i.status === 'FAIL').length;
+      const mCount = byPlat.filter(i => i.status === 'MANUAL').length;
+      const cov = byPlat.length ? Math.round(((pCount + fCount) * 100) / byPlat.length) : 0;
+      document.getElementById('cTotal').textContent = byPlat.length;
+      document.getElementById('cPass').textContent = pCount;
+      document.getElementById('cFail').textContent = fCount;
+      document.getElementById('cManual').textContent = mCount;
+      document.getElementById('chkCovBadge').textContent = `${cov}% Automated`;
 
       const catSel = document.getElementById('chkCatFilter');
-      const curCat = catSel.value || 'ALL';
-      const cats = Array.from(new Set(items.map(i => i.category))).sort();
-      if (catSel.options.length <= 1 && cats.length) {
-        cats.forEach(c => {
-          const opt = document.createElement('option');
-          opt.value = c; opt.textContent = c;
-          catSel.appendChild(opt);
-        });
+      const curCat = resetCats ? 'ALL' : (catSel.value || 'ALL');
+      const cats = Array.from(new Set(byPlat.map(i => i.category))).sort();
+      if (resetCats || catSel.options.length <= 1) {
+        catSel.innerHTML = '<option value="ALL">All Categories</option>' +
+          cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
       }
-      if (cats.includes(curCat)) catSel.value = curCat;
+      catSel.value = cats.includes(curCat) ? curCat : 'ALL';
 
       const statusFilter = document.getElementById('chkStatusFilter').value || 'ALL';
-      const filtered = items.filter(it => {
+      const filtered = byPlat.filter(it => {
         const okCat = catSel.value === 'ALL' || it.category === catSel.value;
         const okSt = statusFilter === 'ALL' || it.status === statusFilter;
         return okCat && okSt;
       });
 
       document.getElementById('checklistCards').innerHTML = filtered.map(it => {
+        const p = (it.platform || 'android').toLowerCase();
         const cls = it.status === 'FAIL' ? 'HIGH' : (it.status === 'PASS' ? 'PASS' : 'MEDIUM');
         const links = (it.findings || []).map(fid =>
           `<button class="chip-clear mono" style="margin-right:4px;" onclick="jumpToFinding('${esc(fid)}')">${esc(fid)} ↗</button>`
@@ -945,11 +970,14 @@
         return `
           <div class="subcard">
             <div class="row" style="align-items:flex-start;">
-              <span class="mono sub" style="font-size:11px;color:var(--cyan);">${esc(it.id)} · ${esc(it.masvs)}</span>
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                <span class="plat-pill mono ${p === 'ios' ? 'ios' : ''}">${esc(p)}</span>
+                <span class="mono sub" style="font-size:11px;color:var(--cyan);">${esc(it.id)}</span>
+              </div>
               <span class="sev ${cls}">${esc(it.status)}</span>
             </div>
             <div style="font-size:13.5px;font-weight:700;margin:7px 0 4px;">${esc(it.title)}</div>
-            <div class="sub" style="font-size:12px;">${esc(it.category)} • <span class="mono">${esc(it.mode)}</span></div>
+            <div class="sub" style="font-size:12px;">${esc(it.category)} • <span class="mono">${esc(it.masvs)}</span> • <span class="mono">${esc(it.mode)}</span></div>
             <div class="sub" style="font-size:12px;margin-top:6px;color:var(--fg-soft);">${esc(it.guidance)}</div>
             ${links ? `<div style="margin-top:9px;display:flex;flex-wrap:wrap;gap:4px;">${links}</div>` : ''}
           </div>`;

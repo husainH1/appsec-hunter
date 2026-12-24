@@ -20,7 +20,7 @@ import (
 	"github.com/husainH1/appsec-hunter/internal/server"
 )
 
-const version = "0.4.0"
+const version = "0.5.0"
 
 func main() {
 	if len(os.Args) < 2 {
@@ -53,7 +53,7 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Printf(`AppSec Hunter v%s — Unified Defensive Android Source-Config & OWASP MASVS Orchestrator
+	fmt.Printf(`AppSec Hunter v%s — Unified Android & iOS OWASP MASVS Security Orchestrator
 
 Usage:
   appsec-hunter <command> [flags] [path]

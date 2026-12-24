@@ -13,7 +13,7 @@ import (
 )
 
 func TestServerEndpoints(t *testing.T) {
-	srv := New("0.4.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
+	srv := New("0.5.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
 	h := srv.Handler()
 
 	// 1. /api/results
@@ -26,11 +26,11 @@ func TestServerEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
 		t.Fatalf("invalid /api/results json: %v", err)
 	}
-	if res["version"] != "0.4.0" {
-		t.Fatalf("expected version 0.4.0, got %v", res["version"])
+	if res["version"] != "0.5.0" {
+		t.Fatalf("expected version 0.5.0, got %v", res["version"])
 	}
-	if chk, ok := res["checklist"].([]any); !ok || len(chk) < 30 {
-		t.Fatalf("expected populated checklist (>=30 controls), got %T len=%d", res["checklist"], len(chk))
+	if chk, ok := res["checklist"].([]any); !ok || len(chk) != 56 {
+		t.Fatalf("expected 56 dual-platform checklist controls (38 Android + 18 iOS), got %T len=%d", res["checklist"], len(chk))
 	}
 
 	// 2. /api/mobile-lab
@@ -47,15 +47,18 @@ func TestServerEndpoints(t *testing.T) {
 		t.Fatalf("expected 10 mobile-lab tools, got %d", len(tools))
 	}
 
-	// 3. /api/check-snippet
+	// 3. /api/check-snippet (Android + iOS)
 	body := bytes.NewBufferString(`{"kind":"manifest","content":"<manifest><application android:debuggable=\"true\"/></manifest>"}`)
 	rec = httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/check-snippet", body))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("POST /api/check-snippet status=%d", rec.Code)
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte("MG-001")) {
+		t.Fatalf("manifest snippet check failed: status=%d body=%s", rec.Code, rec.Body.String())
 	}
-	if !bytes.Contains(rec.Body.Bytes(), []byte("MG-001")) {
-		t.Fatalf("expected MG-001 finding in snippet check, got %s", rec.Body.String())
+	pbody := bytes.NewBufferString(`{"kind":"plist","content":"<plist><dict><key>NSAllowsArbitraryLoads</key><true/></dict></plist>"}`)
+	rec = httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/api/check-snippet", pbody))
+	if rec.Code != http.StatusOK || !bytes.Contains(rec.Body.Bytes(), []byte("IOS-001")) {
+		t.Fatalf("plist snippet check failed: status=%d body=%s", rec.Code, rec.Body.String())
 	}
 
 	// 4. Root static HTML
@@ -84,7 +87,7 @@ func makeMultipartUpload(t *testing.T, fieldName, fileName string, data []byte) 
 }
 
 func TestUploadZipAndGuardrails(t *testing.T) {
-	srv := New("0.3.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
+	srv := New("0.5.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
 	h := srv.Handler()
 
 	// Build an Android source zip containing a valid manifest, an ignored asset, and a zip-slip entry.

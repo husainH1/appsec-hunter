@@ -88,6 +88,16 @@ func ScanDirectory(root string) ([]model.Finding, error) {
 			if rErr == nil {
 				findings = append(findings, AnalyzeSourceCode(rel, string(data))...)
 			}
+		case base == "info.plist" || strings.HasSuffix(base, ".entitlements"):
+			data, rErr := os.ReadFile(path)
+			if rErr == nil {
+				findings = append(findings, AnalyzePlist(rel, string(data))...)
+			}
+		case strings.HasSuffix(base, ".swift") || strings.HasSuffix(base, ".m"):
+			data, rErr := os.ReadFile(path)
+			if rErr == nil {
+				findings = append(findings, AnalyzeIOSSource(rel, string(data))...)
+			}
 		}
 		return nil
 	})

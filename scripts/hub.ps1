@@ -61,10 +61,10 @@ if ($Action -ne "") {
     exit 0
 }
 
-Write-Host "=============================================="
-Write-Host "  AppSec Hunter — Windows Defensive Hub"
+Write-Host "====================================================="
+Write-Host "  AppSec Hunter v0.5.0 — Android & iOS Security Hub"
 Write-Host "  Target: $Project"
-Write-Host "=============================================="
+Write-Host "====================================================="
 Write-Host "  1) Environment Doctor"
 Write-Host "  2) Run Unified CLI Scan"
 Write-Host "  3) Launch Local Web GUI (http://127.0.0.1:$Port)"

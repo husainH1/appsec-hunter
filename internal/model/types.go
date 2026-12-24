@@ -55,14 +55,15 @@ type ScanSummary struct {
 
 // ChecklistItem maps an OWASP MASVS / MASTG security checklist control to scan evidence.
 type ChecklistItem struct {
-	ID         string   `json:"id"`
-	Category   string   `json:"category"`
-	MASVS      string   `json:"masvs"`
-	Title      string   `json:"title"`
-	Status     string   `json:"status"` // PASS, FAIL, MANUAL
-	Mode       string   `json:"mode"`   // auto, hybrid, manual
-	Findings   []string `json:"findings,omitempty"`
-	Guidance   string   `json:"guidance"`
+	ID       string   `json:"id"`
+	Platform string   `json:"platform"` // android, ios
+	Category string   `json:"category"`
+	MASVS    string   `json:"masvs"`
+	Title    string   `json:"title"`
+	Status   string   `json:"status"` // PASS, FAIL, MANUAL
+	Mode     string   `json:"mode"`   // auto, hybrid, manual
+	Findings []string `json:"findings,omitempty"`
+	Guidance string   `json:"guidance"`
 }
 
 // ChecklistSummary summarizes checklist completion and status counts.

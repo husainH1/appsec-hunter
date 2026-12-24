@@ -6,6 +6,7 @@ import (
 
 type ruleDef struct {
 	id       string
+	platform string
 	category string
 	masvs    string
 	title    string
@@ -70,22 +71,39 @@ var androidChecklist = []ruleDef{
 	{id: "CHK-RES-02", category: "Resilience", masvs: "MASVS-RESILIENCE", title: "Integrity / tamper / root-risk checks verified server-side", mode: "hybrid", passIDs: []string{"MG-040-PASS"}, guidance: "For high-value apps, combine Play Integrity API attestation verified server-side with secure defaults."},
 }
 
-// Evaluate maps scan findings onto the structured Android security checklist and computes coverage metrics.
+// Evaluate maps scan findings onto the structured Android & iOS security checklists and computes coverage metrics.
 func Evaluate(findings []model.Finding) ([]model.ChecklistItem, model.ChecklistSummary) {
 	byID := make(map[string]bool, len(findings))
 	sevByID := make(map[string]string, len(findings))
+	hasAndroid := false
+	hasIOS := false
 	for _, f := range findings {
 		byID[f.ID] = true
 		if f.Severity != "" {
 			sevByID[f.ID] = f.Severity
 		}
+		if len(f.ID) >= 3 && f.ID[:3] == "MG-" {
+			hasAndroid = true
+		}
+		if len(f.ID) >= 4 && f.ID[:4] == "IOS-" {
+			hasIOS = true
+		}
 	}
 
-	items := make([]model.ChecklistItem, 0, len(androidChecklist))
-	var sum model.ChecklistSummary
-	sum.Total = len(androidChecklist)
-
+	all := make([]ruleDef, 0, len(androidChecklist)+len(iosChecklist))
 	for _, r := range androidChecklist {
+		if r.platform == "" {
+			r.platform = "android"
+		}
+		all = append(all, r)
+	}
+	all = append(all, iosChecklist...)
+
+	items := make([]model.ChecklistItem, 0, len(all))
+	var sum model.ChecklistSummary
+	sum.Total = len(all)
+
+	for _, r := range all {
 		var matchedFail []string
 		for _, id := range r.failIDs {
 			if byID[id] && sevByID[id] != model.SeverityPass {
@@ -100,6 +118,7 @@ func Evaluate(findings []model.Finding) ([]model.ChecklistItem, model.ChecklistS
 			}
 		}
 
+		platformScanned := (r.platform == "android" && hasAndroid) || (r.platform == "ios" && hasIOS)
 		status := "MANUAL"
 		if len(matchedFail) > 0 {
 			status = "FAIL"
@@ -107,9 +126,7 @@ func Evaluate(findings []model.Finding) ([]model.ChecklistItem, model.ChecklistS
 		} else if matchedPass {
 			status = "PASS"
 			sum.Pass++
-		} else if r.mode == "auto" {
-			// Auto checks with no matching failure count as PASS when the corresponding rule ran cleanly.
-			// Keep hybrid/manual items as MANUAL unless explicitly evidenced by a PASS finding.
+		} else if r.mode == "auto" && platformScanned {
 			status = "PASS"
 			sum.Pass++
 		} else {
@@ -118,6 +135,7 @@ func Evaluate(findings []model.Finding) ([]model.ChecklistItem, model.ChecklistS
 
 		items = append(items, model.ChecklistItem{
 			ID:       r.id,
+			Platform: r.platform,
 			Category: r.category,
 			MASVS:    r.masvs,
 			Title:    r.title,
