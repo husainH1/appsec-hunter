@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+      - name: Validate Bash scripts
+        run: bash -n scripts/*.sh
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test -v ./...
+      - name: Build
+        run: go build -o bin/masvs-guard ./cmd/masvs-guard
+      - name: Smoke test against sample app
+        run: ./bin/masvs-guard scan ./examples/sample-android-app --format json --out /tmp/sample-report.json

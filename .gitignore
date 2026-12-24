@@ -1,0 +1,11 @@
+bin/
+reports/
+*.sarif
+*.html.report
+.env
+.env.*
+*.jks
+*.keystore
+*.pem
+*.key
+.DS_Store

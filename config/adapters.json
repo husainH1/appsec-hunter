@@ -1,0 +1,52 @@
+[
+  {
+    "id": "semgrep",
+    "name": "Semgrep CE",
+    "kind": "Source SAST",
+    "binary": "semgrep",
+    "args": ["scan", "--config", "auto", "--json", "--quiet", "{{TARGET}}"],
+    "parser": "semgrep-json",
+    "description": "Open-source static code analysis over Kotlin/Java/XML source files.",
+    "enabled": true
+  },
+  {
+    "id": "gitleaks",
+    "name": "Gitleaks",
+    "kind": "Secret Hygiene",
+    "binary": "gitleaks",
+    "args": ["dir", "{{TARGET}}", "--report-format", "json", "--report-path", "-", "--no-banner", "--redact"],
+    "parser": "gitleaks-json",
+    "description": "Detects committed API keys, tokens, and credentials with redaction.",
+    "enabled": true
+  },
+  {
+    "id": "trivy",
+    "name": "Trivy FS",
+    "kind": "SCA & Misconfig",
+    "binary": "trivy",
+    "args": ["fs", "--scanners", "vuln,misconfig", "--format", "json", "--quiet", "{{TARGET}}"],
+    "parser": "trivy-json",
+    "description": "Scans lockfiles and configs for known CVEs and IaC misconfigurations.",
+    "enabled": true
+  },
+  {
+    "id": "osv-scanner",
+    "name": "OSV-Scanner",
+    "kind": "Dependency SCA",
+    "binary": "osv-scanner",
+    "args": ["scan", "source", "--format", "json", "{{TARGET}}"],
+    "parser": "osv-json",
+    "description": "Google's open-source vulnerability scanner backed by osv.dev.",
+    "enabled": true
+  },
+  {
+    "id": "bash-hygiene",
+    "name": "Bash Hygiene Pack",
+    "kind": "CI Preflight",
+    "binary": "bash",
+    "args": ["scripts/hygiene-check.sh", "{{TARGET}}"],
+    "parser": "bash-json",
+    "description": "Checks .gitignore hygiene, security config presence, and repo defaults.",
+    "enabled": true
+  }
+]

@@ -1,0 +1,17 @@
+android {
+    defaultConfig {
+        applicationId "com.example.shopdemo"
+        minSdk 21
+        targetSdk 30
+    }
+    buildTypes {
+        release {
+            debuggable true
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:4.+'
+}

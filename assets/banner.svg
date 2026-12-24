@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="MASVS-Guard banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#050810"/>
+      <stop offset="55%" stop-color="#0b1324"/>
+      <stop offset="100%" stop-color="#062027"/>
+    </linearGradient>
+    <linearGradient id="acc" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#00e5a0"/>
+      <stop offset="50%" stop-color="#22d3ee"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+    <pattern id="g" width="36" height="36" patternUnits="userSpaceOnUse">
+      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#1e293b" stroke-width="0.9" opacity="0.45"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="280" rx="18" fill="url(#bg)"/>
+  <rect width="1200" height="280" rx="18" fill="url(#g)"/>
+  <rect width="1200" height="4" fill="url(#acc)"/>
+  <text x="58" y="108" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="60" font-weight="800" fill="#f8fafc">MASVS-GUARD <tspan dx="10" font-family="ui-monospace,monospace" font-size="22" fill="#00e5a0">v0.2</tspan></text>
+  <text x="60" y="150" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="22" font-weight="600" fill="#cbd5e1">Unified Defensive Android Source-Config &amp; OWASP MASVS Orchestrator</text>
+  <rect x="60" y="172" width="300" height="3" rx="2" fill="url(#acc)"/>
+  <g font-family="ui-monospace,monospace" font-size="13.5" font-weight="700">
+    <rect x="60" y="198" width="90" height="32" rx="8" fill="#0f172a" stroke="#38bdf8"/>
+    <text x="105" y="219" text-anchor="middle" fill="#bae6fd">Go 1.24</text>
+    <rect x="162" y="198" width="84" height="32" rx="8" fill="#0f172a" stroke="#00e5a0"/>
+    <text x="204" y="219" text-anchor="middle" fill="#a7f3d0">Bash</text>
+    <rect x="258" y="198" width="118" height="32" rx="8" fill="#0f172a" stroke="#22d3ee"/>
+    <text x="317" y="219" text-anchor="middle" fill="#bae6fd">CLI + GUI</text>
+    <rect x="388" y="198" width="150" height="32" rx="8" fill="#0f172a" stroke="#3b82f6"/>
+    <text x="463" y="219" text-anchor="middle" fill="#bfdbfe">Read-Only MCP</text>
+  </g>
+  <g transform="translate(970, 56)">
+    <path d="M84 10 L150 37 L143 108 C137 140 116 162 84 177 C52 162 31 140 25 108 L18 37 Z" fill="#0f172a" stroke="url(#acc)" stroke-width="3"/>
+    <path d="M62 94 L78 110 L110 74" fill="none" stroke="#00e5a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

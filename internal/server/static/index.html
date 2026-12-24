@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MASVS-Guard — Local Security Orchestrator</title>
+  <style>
+    :root {
+      --bg: #070b14; --card: #0f172a; --content: #0b1220; --border: #1e293b;
+      --fg: #f1f5f9; --muted: #94a3b8; --primary: #00e5a0; --primary-fg: #041311;
+      --accent: #38bdf8; --warn: #fbbf24; --err: #f87171; --ok: #00e5a0;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--fg); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .wrap { max-width: 1260px; margin: 0 auto; padding: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    h1 { margin: 0; font-size: 22px; }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .btn { padding: 9px 15px; border-radius: 10px; border: 1px solid var(--border); background: var(--content); color: var(--fg); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--border); }
+    .tab.active { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 16px 0; }
+    .kpi-val { font-size: 28px; font-weight: 800; margin-top: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .finding { padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--content); cursor: pointer; margin-bottom: 8px; }
+    .finding.active { border-color: var(--primary); }
+    .sev { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; border: 1px solid transparent; }
+    .sev.HIGH { color: var(--err); border-color: rgba(248,113,113,.35); background: rgba(248,113,113,.12); }
+    .sev.MEDIUM { color: var(--warn); border-color: rgba(251,191,36,.35); background: rgba(251,191,36,.12); }
+    .sev.LOW, .sev.INFO { color: var(--accent); border-color: rgba(56,189,248,.35); background: rgba(56,189,248,.12); }
+    .sev.PASS { color: var(--ok); border-color: rgba(0,229,160,.35); background: rgba(0,229,160,.12); }
+    pre { background: #050810; border: 1px solid var(--border); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12px; }
+    input, select, textarea { background: var(--content); border: 1px solid var(--border); color: var(--fg); border-radius: 10px; padding: 8px 10px; font-size: 13px; }
+    .hidden { display: none; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .adapters-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <header>
+        <div>
+          <h1>MASVS-Guard <span class="mono" style="font-size:12px;color:var(--primary);border:1px solid var(--primary);padding:2px 8px;border-radius:999px;vertical-align:middle;">Defensive Orchestrator</span></h1>
+          <div id="targetLabel" class="sub mono">Loading target...</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" onclick="window.open('/api/export/html','_blank')">HTML Report</button>
+          <button class="btn btn-primary" onclick="rescan()">Run Unified Scan</button>
+        </div>
+      </header>
+      <div class="tabs">
+        <button class="btn tab active" data-tab="dash" onclick="showTab('dash')">Dashboard</button>
+        <button class="btn tab" data-tab="adapters" onclick="showTab('adapters')">Adapters</button>
+        <button class="btn tab" data-tab="checker" onclick="showTab('checker')">Quick Config Check</button>
+        <button class="btn tab" data-tab="export" onclick="showTab('export')">Exports</button>
+      </div>
+    </div>
+
+    <div id="tab-dash">
+      <div class="kpis">
+        <div class="card"><div class="sub">Hardening Score</div><div id="kScore" class="kpi-val mono">--</div></div>
+        <div class="card"><div class="sub">High</div><div id="kHigh" class="kpi-val mono" style="color:var(--err)">0</div></div>
+        <div class="card"><div class="sub">Medium</div><div id="kMed" class="kpi-val mono" style="color:var(--warn)">0</div></div>
+        <div class="card"><div class="sub">Low / Info</div><div id="kLow" class="kpi-val mono" style="color:var(--accent)">0</div></div>
+        <div class="card"><div class="sub">Pass</div><div id="kPass" class="kpi-val mono" style="color:var(--ok)">0</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="row" style="margin-bottom:12px;">
+            <strong>Findings</strong>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <select id="sevFilter" onchange="renderFindings()">
+                <option value="ALL">All Severities</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low / Info</option>
+                <option value="PASS">Pass</option>
+              </select>
+              <input id="q" type="text" placeholder="Search findings..." oninput="renderFindings()" />
+            </div>
+          </div>
+          <div id="findingsList"></div>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:8px;">
+            <strong>Remediation Details</strong>
+            <span id="dBadge"></span>
+          </div>
+          <div id="detail"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-adapters" class="hidden" style="margin-top:16px;">
+      <div class="card">
+        <strong>Integrated Defensive Tool Adapters</strong>
+        <div class="sub">Only safe source-code, dependency SCA, secret-hygiene, and config linters are integrated. Customize <span class="mono">config/adapters.json</span> to add more CI-safe JSON adapters.</div>
+        <div id="adapterCards" class="adapters-grid"></div>
+      </div>
+    </div>
+
+    <div id="tab-checker" class="hidden" style="margin-top:16px;">
+      <div class="grid-2">
+        <div class="card">
+          <div class="row" style="margin-bottom:10px;">
+            <strong>Paste Source Config Snippet</strong>
+            <select id="chkKind">
+              <option value="manifest">AndroidManifest.xml</option>
+              <option value="network">network_security_config.xml</option>
+              <option value="gradle">build.gradle(.kts)</option>
+            </select>
+          </div>
+          <textarea id="chkText" rows="12" style="width:100%;" class="mono" placeholder="Paste XML or Gradle content..."></textarea>
+          <div style="margin-top:10px;">
+            <button class="btn btn-primary" onclick="checkSnippet()">Analyze Snippet</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row" style="margin-bottom:10px;">
+            <strong>Snippet Findings</strong>
+            <span id="chkScore" class="mono sub">Ready</span>
+          </div>
+          <div id="chkOut"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="tab-export" class="hidden" style="margin-top:16px;">
+      <div class="card">
+        <div class="row" style="margin-bottom:10px;">
+          <strong>Download / Preview Reports</strong>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn" onclick="loadExport('json')">JSON</button>
+            <button class="btn" onclick="loadExport('md')">Markdown</button>
+            <button class="btn" onclick="loadExport('sarif')">SARIF 2.1.0</button>
+          </div>
+        </div>
+        <pre id="expOut" class="mono"></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let STATE = { findings: [], adapters: [], summary: {} };
+    let SELECTED = null;
+
+    function esc(s) {
+      return String(s || "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    function showTab(name) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      ['dash','adapters','checker','export'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== name));
+      if (name === 'export') loadExport('json');
+    }
+
+    async function loadResults() {
+      const r = await fetch('/api/results');
+      STATE = await r.json();
+      if (!SELECTED && STATE.findings && STATE.findings.length) SELECTED = STATE.findings[0].id;
+      renderAll();
+    }
+
+    async function rescan() {
+      const r = await fetch('/api/scan', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({}) });
+      STATE = await r.json();
+      renderAll();
+    }
+
+    function renderAll() {
+      document.getElementById('targetLabel').textContent = `Target: ${STATE.target} · v${STATE.version}`;
+      document.getElementById('kScore').textContent = `${STATE.summary.score}/100`;
+      document.getElementById('kHigh').textContent = STATE.summary.high;
+      document.getElementById('kMed').textContent = STATE.summary.medium;
+      document.getElementById('kLow').textContent = (STATE.summary.low || 0) + (STATE.summary.info || 0);
+      document.getElementById('kPass').textContent = STATE.summary.pass;
+      renderFindings();
+      renderDetail();
+      renderAdapters();
+    }
+
+    function renderFindings() {
+      const sev = document.getElementById('sevFilter').value;
+      const q = (document.getElementById('q').value || '').toLowerCase();
+      const list = (STATE.findings || []).filter(f => {
+        const okSev = sev === 'ALL' || (sev === 'LOW' ? (f.severity === 'LOW' || f.severity === 'INFO') : f.severity === sev);
+        const okQ = !q || [f.id, f.title, f.file, f.engine, f.masvs].join(' ').toLowerCase().includes(q);
+        return okSev && okQ;
+      });
+      document.getElementById('findingsList').innerHTML = list.map(f => `
+        <div class="finding ${f.id === SELECTED ? 'active' : ''}" onclick="SELECTED='${esc(f.id)}';renderFindings();renderDetail();">
+          <div class="row">
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <span class="sev ${esc(f.severity)}">${esc(f.severity)}</span>
+              <strong style="font-size:13px;">${esc(f.title)}</strong>
+            </div>
+            <span class="mono sub" style="margin:0;">${esc(f.id)}</span>
+          </div>
+          <div class="row mono sub" style="font-size:11px;margin-top:6px;">
+            <span>${esc(f.file)}${f.line ? ':' + f.line : ''}</span>
+            <span style="color:var(--accent);">${esc(f.engine)} · ${esc(f.masvs)}</span>
+          </div>
+        </div>
+      `).join('') || '<div class="sub">No findings match your filters.</div>';
+    }
+
+    function renderDetail() {
+      const f = (STATE.findings || []).find(x => x.id === SELECTED);
+      if (!f) { document.getElementById('detail').innerHTML = '<div class="sub">Select a finding.</div>'; return; }
+      document.getElementById('dBadge').innerHTML = `<span class="sev ${esc(f.severity)}">${esc(f.severity)} · ${esc(f.masvs)}</span>`;
+      document.getElementById('detail').innerHTML = `
+        <h3 style="margin:0 0 4px;">${esc(f.title)}</h3>
+        <div class="mono sub">${esc(f.file)}${f.line ? ':' + f.line : ''} · ${esc(f.engine)}</div>
+        <p style="font-size:13px;color:var(--muted);line-height:1.5;">${esc(f.summary)}</p>
+        ${f.current ? `<div style="font-size:12px;color:var(--err);font-weight:700;">Current</div><pre class="mono">${esc(f.current)}</pre>` : ''}
+        ${f.recommended ? `<div style="font-size:12px;color:var(--ok);font-weight:700;">Recommended</div><pre class="mono">${esc(f.recommended)}</pre>` : ''}
+        <div style="font-size:13px;background:var(--content);border:1px solid var(--border);padding:12px;border-radius:10px;">
+          <strong>Fix Guidance:</strong> ${esc(f.remediation)}
+        </div>
+        <div style="margin-top:12px;">
+          <button class="btn" onclick="askAI('${esc(f.id)}')">Explain with Opt-in AI (Ollama / ENV)</button>
+          <div id="aiRes" class="sub" style="margin-top:8px;"></div>
+        </div>
+      `;
+    }
+
+    async function askAI(id) {
+      const el = document.getElementById('aiRes');
+      el.textContent = 'Querying configured AI provider...';
+      const r = await fetch('/api/ai/explain', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ finding_id: id })
+      });
+      const data = await r.json();
+      if (!r.ok) el.textContent = 'AI not configured or unreachable: ' + (data.error || 'unknown error');
+      else el.innerHTML = `<pre class="mono" style="white-space:pre-wrap;">${esc(data.explanation)}</pre>`;
+    }
+
+    function renderAdapters() {
+      const items = STATE.adapters || [];
+      document.getElementById('adapterCards').innerHTML = items.map(a => `
+        <div class="card" style="background:var(--content);">
+          <div class="row">
+            <strong>${esc(a.name)}</strong>
+            <span class="sev ${a.status === 'ok' ? 'PASS' : (a.status === 'error' ? 'HIGH' : 'INFO')}">${esc(a.status.toUpperCase())}</span>
+          </div>
+          <div class="sub mono">${esc(a.kind)} · ${a.findings || 0} findings</div>
+          <div class="sub">${esc(a.description)}</div>
+          ${a.message ? `<div class="sub mono" style="font-size:11px;margin-top:6px;">${esc(a.message)}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    async function checkSnippet() {
+      const r = await fetch('/api/check-snippet', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ kind: document.getElementById('chkKind').value, content: document.getElementById('chkText').value })
+      });
+      const data = await r.json();
+      if (!r.ok) { document.getElementById('chkOut').textContent = data.error; return; }
+      document.getElementById('chkScore').textContent = `Score: ${data.summary.score}/100`;
+      document.getElementById('chkOut').innerHTML = (data.findings || []).map(f => `
+        <div class="finding">
+          <div class="row"><strong>${esc(f.title)}</strong><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span></div>
+          <div class="sub">${esc(f.remediation)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadExport(fmt) {
+      const r = await fetch('/api/export/' + fmt);
+      document.getElementById('expOut').textContent = await r.text();
+    }
+
+    loadResults();
+  </script>
+</body>
+</html>
