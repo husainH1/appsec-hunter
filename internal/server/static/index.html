@@ -333,6 +333,35 @@
       color: var(--cyan); cursor: pointer; font-weight: 600;
     }
     .empty-state { padding: 34px 14px; text-align: center; color: var(--muted); font-size: 13px; }
+    .dropzone {
+      border: 2px dashed rgba(0, 229, 160, 0.36);
+      border-radius: 16px;
+      padding: 44px 24px;
+      text-align: center;
+      background: radial-gradient(500px 200px at 50% 0%, rgba(0, 229, 160, 0.08), transparent 70%), var(--content);
+      cursor: pointer;
+      transition: all .2s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: radial-gradient(520px 220px at 50% 0%, rgba(0, 229, 160, 0.16), transparent 72%), #0c1828;
+      transform: translateY(-2px);
+      box-shadow: 0 0 0 4px rgba(0, 229, 160, 0.10);
+    }
+    .drop-icon {
+      width: 58px; height: 58px; margin: 0 auto 14px; border-radius: 16px;
+      display: grid; place-items: center;
+      background: var(--primary-dim); border: 1px solid rgba(0, 229, 160, 0.35); color: var(--primary);
+    }
+    .upload-status {
+      margin-top: 16px; padding: 14px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--content);
+      font-size: 13px;
+    }
+    .upload-status.err { border-color: rgba(248,113,113,.45); background: rgba(248,113,113,.08); color: #fecaca; }
+    .upload-status.ok { border-color: rgba(0,229,160,.45); background: rgba(0,229,160,.08); color: #a7f3d0; }
+    .upload-progress { height: 7px; border-radius: 999px; background: rgba(148,163,184,0.16); overflow: hidden; margin-top: 8px; }
+    .upload-progress > div { height: 100%; width: 0%; background: linear-gradient(90deg, #00e5a0, #22d3ee); transition: width .2s ease; }
   </style>
 </head>
 <body>
@@ -377,6 +406,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
           Dashboard
           <span id="cntFindings" class="tab-count mono">0</span>
+        </button>
+        <button class="tab" data-tab="upload" onclick="showTab('upload')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          Upload App
         </button>
         <button class="tab" data-tab="adapters" onclick="showTab('adapters')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66 4.24 4.24M2 12h6m8 0h6"/></svg>
@@ -579,6 +612,37 @@
       </div>
     </div>
 
+    <!-- TAB: UPLOAD APP (DRAG & DROP) -->
+    <div id="tab-upload" class="hidden section-mt">
+      <div class="card">
+        <div class="row" style="margin-bottom:14px;">
+          <div>
+            <strong style="font-size:16px;">Drag &amp; Drop Android Project Upload <span class="ver-pill mono" style="margin-left:6px;">Up to 150 MB</span></strong>
+            <div class="sub">Drop an Android source <span class="mono">.zip</span> archive or individual config files (<span class="mono">AndroidManifest.xml</span>, <span class="mono">network_security_config.xml</span>, <span class="mono">build.gradle(.kts)</span>, <span class="mono">*.properties</span>, <span class="mono">.env</span>). Only config files are extracted locally with zip-slip protection — assets and binaries are ignored.</div>
+          </div>
+        </div>
+
+        <div id="dropZone" class="dropzone" role="button" tabindex="0" onclick="document.getElementById('uploadInput').click()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('uploadInput').click();}">
+          <div class="drop-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div style="font-size:16px;font-weight:700;color:var(--fg);">Drop your Android project <span class="mono" style="color:var(--primary);">.zip</span> here</div>
+          <div class="sub" style="margin-top:6px;">or click to browse from your computer • 100% local loopback scan</div>
+          <div style="margin-top:16px;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <span class="ver-pill mono">Zip-Slip Protected</span>
+            <span class="ver-pill mono" style="color:var(--accent);background:var(--accent-dim);border-color:rgba(56,189,248,.35);">Auto-Redacts Secrets</span>
+            <span class="ver-pill mono" style="color:var(--violet);background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.35);">Temp Dir Auto-Cleaned</span>
+          </div>
+          <input id="uploadInput" type="file" multiple accept=".zip,.apk,.xml,.gradle,.kts,.properties,.env,.gitignore" class="hidden" onchange="if(this.files && this.files.length) uploadFiles(this.files);" />
+        </div>
+
+        <div id="uploadStatus" class="upload-status hidden">
+          <div id="uploadStatusText" class="mono"></div>
+          <div id="uploadProgressWrap" class="upload-progress hidden"><div id="uploadProgressBar"></div></div>
+        </div>
+      </div>
+    </div>
+
     <div class="foot">
       <span>AppSec Hunter • Maintained by <a href="https://github.com/husainH1/appsec-hunter" target="_blank" rel="noreferrer">@husainH1</a></span>
       <span>•</span>
@@ -627,12 +691,84 @@
 
     function showTab(name) {
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-      ['dash','adapters','lab','checker','export'].forEach(t => {
+      ['dash','upload','adapters','lab','checker','export'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
       });
       if (name === 'export' && !CURRENT_EXPORT_TEXT) loadExport('json');
       if (name === 'lab' && !LAB_TOOLS.length) loadMobileLab();
     }
+
+    function setUploadStatus(cls, text, pct) {
+      const box = document.getElementById('uploadStatus');
+      const txt = document.getElementById('uploadStatusText');
+      const pWrap = document.getElementById('uploadProgressWrap');
+      const pBar = document.getElementById('uploadProgressBar');
+      box.className = 'upload-status ' + (cls || '');
+      box.classList.remove('hidden');
+      txt.textContent = text;
+      if (typeof pct === 'number') {
+        pWrap.classList.remove('hidden');
+        pBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+      } else {
+        pWrap.classList.add('hidden');
+      }
+    }
+
+    function uploadFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      const form = new FormData();
+      files.forEach(f => form.append('file', f, f.name));
+      setUploadStatus('', `Uploading ${files.map(f => f.name).join(', ')}... 0%`, 0);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/upload');
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          setUploadStatus('', `Uploading ${files[0].name}${files.length > 1 ? ` (+${files.length - 1} more)` : ''}... ${pct}%`, pct);
+        }
+      };
+      xhr.onload = () => {
+        let data = {};
+        try { data = JSON.parse(xhr.responseText || '{}'); } catch {}
+        if (xhr.status >= 200 && xhr.status < 300 && data.result) {
+          STATE = data.result;
+          SELECTED = (STATE.findings && STATE.findings.length) ? STATE.findings[0].id : null;
+          DOMAIN_FILTER = '';
+          CURRENT_EXPORT_TEXT = '';
+          renderAll();
+          const msg = `Scanned ${data.extracted_files} config file(s) from ${data.uploaded_name} (${data.skipped_files} skipped, ${data.blocked_entries} blocked) — Score ${STATE.summary.score}/100`;
+          setUploadStatus('ok', msg, 100);
+          toast(`Upload scanned — Score ${STATE.summary.score}/100`);
+          setTimeout(() => showTab('dash'), 650);
+        } else {
+          setUploadStatus('err', data.error || `Upload failed (HTTP ${xhr.status})`);
+        }
+        document.getElementById('uploadInput').value = '';
+      };
+      xhr.onerror = () => {
+        setUploadStatus('err', 'Network error while uploading to local AppSec Hunter server.');
+        document.getElementById('uploadInput').value = '';
+      };
+      xhr.send(form);
+    }
+
+    (function wireDropZone() {
+      const dz = document.getElementById('dropZone');
+      if (!dz) return;
+      ['dragenter', 'dragover'].forEach(evt => {
+        dz.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); dz.classList.add('dragover'); });
+      });
+      ['dragleave', 'drop'].forEach(evt => {
+        dz.addEventListener(evt, e => { e.preventDefault(); e.stopPropagation(); dz.classList.remove('dragover'); });
+      });
+      dz.addEventListener('drop', e => {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          uploadFiles(e.dataTransfer.files);
+        }
+      });
+    })();
 
     async function loadResults() {
       const r = await fetch('/api/results');
