@@ -218,7 +218,8 @@
     .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
 
     /* MASVS Domain Bars */
-    .domains-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; }
+    .domains-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    @media (max-width: 640px) { .domains-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .domain-chip {
       background: var(--content); border: 1px solid var(--border); border-radius: 11px;
       padding: 10px 12px; cursor: pointer; transition: all .16s ease;
@@ -312,6 +313,9 @@
     .hidden { display: none !important; }
     .section-mt { margin-top: 16px; }
     .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+    .pipeline-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+    @media (max-width: 980px) { .pipeline-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .pipeline-grid { grid-template-columns: 1fr; } }
     .cmd-row {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
       background: #040811; border: 1px solid var(--border); border-radius: 10px;
@@ -396,7 +400,7 @@
             <div class="meta-line mono">
               <span class="live-dot">Loopback Only</span>
               <span>•</span>
-              <span id="targetLabel" style="overflow:hidden;text-overflow:ellipsis;max-width:460px;">Loading target...</span>
+              <span id="targetLabel" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:580px;">Loading target...</span>
               <span id="scanTime" style="color:var(--muted);"></span>
             </div>
           </div>
@@ -559,7 +563,7 @@
             <button class="btn btn-primary btn-sm" onclick="rescan()">Re-run Pipeline</button>
           </div>
         </div>
-        <div id="pipelineCards" class="cards-grid"></div>
+        <div id="pipelineCards" class="pipeline-grid"></div>
       </div>
 
       <div class="card section-mt">

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"os"
 	"regexp"
 	"strings"
@@ -16,6 +17,8 @@ import (
 )
 
 var redactRe = regexp.MustCompile(`(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-]{8,}["']?`)
+var bearerRe = regexp.MustCompile(`(?i)(bearer\s+)[A-Za-z0-9._\-]{12,}`)
+var googleKeyRe = regexp.MustCompile(`AIza[0-9A-Za-z_\-]{20,}`)
 
 // Config controls optional, privacy-first BYO / local AI remediation explanations.
 type Config struct {
@@ -63,9 +66,12 @@ func Explain(ctx context.Context, cfg Config, f model.Finding) (string, error) {
 	}
 }
 
-// Redact removes credential-like assignments before text leaves the process.
+// Redact removes credential-like assignments, bearer tokens, and Google API keys before text leaves the process.
 func Redact(text string) string {
-	return redactRe.ReplaceAllString(text, "$1=[REDACTED]")
+	out := redactRe.ReplaceAllString(text, "$1=[REDACTED]")
+	out = bearerRe.ReplaceAllString(out, "$1[REDACTED]")
+	out = googleKeyRe.ReplaceAllString(out, "[REDACTED_API_KEY]")
+	return out
 }
 
 func buildDefensivePrompt(f model.Finding) string {
@@ -159,17 +165,18 @@ func callGemini(ctx context.Context, cfg Config, prompt string) (string, error) 
 	if key == "" {
 		return "", fmt.Errorf("GEMINI_API_KEY is not set")
 	}
-	url := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent?key=%s", cfg.Model, key)
+	endpoint := fmt.Sprintf("https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent", url.PathEscape(cfg.Model))
 	body, _ := json.Marshal(map[string]any{
 		"contents": []map[string]any{
 			{"parts": []map[string]string{{"text": prompt}}},
 		},
 	})
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, url, bytes.NewReader(body))
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader(body))
 	if err != nil {
 		return "", err
 	}
 	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("x-goog-api-key", key)
 	client := &http.Client{Timeout: 45 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {

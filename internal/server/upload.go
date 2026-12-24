@@ -93,6 +93,10 @@ func extractScannableZip(r io.ReaderAt, size int64, tmpDir string) (extracted, s
 		if f.FileInfo().IsDir() {
 			continue
 		}
+		if f.Mode()&os.ModeSymlink != 0 {
+			blocked++
+			continue
+		}
 		slashName := strings.ReplaceAll(f.Name, "\\", "/")
 		lowerBase := strings.ToLower(filepath.Base(slashName))
 		if lowerBase == "classes.dex" {

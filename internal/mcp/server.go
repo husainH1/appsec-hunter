@@ -17,9 +17,10 @@ import (
 var masvsGuidance = map[string]string{
 	"MASVS-STORAGE":    "Avoid sensitive data in backups, logs, or tracked config files. Disable allowBackup or define strict dataExtractionRules.",
 	"MASVS-CRYPTO":     "Use modern platform cryptographic APIs and Android Keystore hardware-backed keys where supported.",
+	"MASVS-AUTH":       "Enforce authentication and session validation server-side; bind biometrics to Keystore CryptoObject keys.",
 	"MASVS-NETWORK":    "Enforce HTTPS globally with cleartextTrafficPermitted=\"false\" and keep user trust-anchors out of release base-config.",
 	"MASVS-PLATFORM":   "Keep internal components non-exported (android:exported=\"false\") and apply least-privilege permissions.",
-	"MASVS-CODE":       "Target supported Android API levels, pin dependency versions, and run static analyzers in CI.",
+	"MASVS-CODE":       "Target supported Android/iOS API levels, pin dependency versions, and run static analyzers in CI.",
 	"MASVS-RESILIENCE": "Ensure release builds keep debuggable disabled and enable R8 minification/shrinking.",
 }
 
@@ -183,8 +184,16 @@ func safeJoin(root, rel string) (string, error) {
 	}
 	full := filepath.Join(root, clean)
 	check, err := filepath.Rel(root, full)
-	if err != nil || strings.HasPrefix(check, "..") {
+	if err != nil || check == ".." || strings.HasPrefix(check, ".."+string(os.PathSeparator)) {
 		return "", fmt.Errorf("path escapes project root")
+	}
+	realRoot, rErr := filepath.EvalSymlinks(root)
+	realFull, fErr := filepath.EvalSymlinks(full)
+	if rErr == nil && fErr == nil {
+		realRel, relErr := filepath.Rel(realRoot, realFull)
+		if relErr != nil || realRel == ".." || strings.HasPrefix(realRel, ".."+string(os.PathSeparator)) {
+			return "", fmt.Errorf("symlink escapes project root")
+		}
 	}
 	return full, nil
 }
