@@ -1,37 +1,75 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="280" viewBox="0 0 1200 280" role="img" aria-label="AppSec Hunter banner">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="320" viewBox="0 0 1200 320" role="img" aria-label="AppSec Hunter v0.3 banner">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#050810"/>
-      <stop offset="55%" stop-color="#0b1324"/>
-      <stop offset="100%" stop-color="#062027"/>
+      <stop offset="0%" stop-color="#04070e"/>
+      <stop offset="50%" stop-color="#0a1224"/>
+      <stop offset="100%" stop-color="#05232b"/>
     </linearGradient>
     <linearGradient id="acc" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#00e5a0"/>
       <stop offset="50%" stop-color="#22d3ee"/>
       <stop offset="100%" stop-color="#3b82f6"/>
     </linearGradient>
-    <pattern id="g" width="36" height="36" patternUnits="userSpaceOnUse">
-      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#1e293b" stroke-width="0.9" opacity="0.45"/>
+    <radialGradient id="glow1" cx="85%" cy="48%" r="36%">
+      <stop offset="0%" stop-color="#00e5a0" stop-opacity="0.22"/>
+      <stop offset="60%" stop-color="#22d3ee" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#04070e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow2" cx="12%" cy="15%" r="34%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#04070e" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse">
+      <path d="M 38 0 L 0 0 0 38" fill="none" stroke="#1e293b" stroke-width="0.9" opacity="0.48"/>
     </pattern>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="8" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
   </defs>
-  <rect width="1200" height="280" rx="18" fill="url(#bg)"/>
-  <rect width="1200" height="280" rx="18" fill="url(#g)"/>
-  <rect width="1200" height="4" fill="url(#acc)"/>
-  <text x="58" y="108" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="54" font-weight="800" fill="#f8fafc">APPSEC HUNTER <tspan dx="10" font-family="ui-monospace,monospace" font-size="22" fill="#00e5a0">v0.2</tspan></text>
-  <text x="60" y="150" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="22" font-weight="600" fill="#cbd5e1">Unified Defensive Android Source-Config &amp; OWASP MASVS Orchestrator</text>
-  <rect x="60" y="172" width="300" height="3" rx="2" fill="url(#acc)"/>
-  <g font-family="ui-monospace,monospace" font-size="13.5" font-weight="700">
-    <rect x="60" y="198" width="90" height="32" rx="8" fill="#0f172a" stroke="#38bdf8"/>
-    <text x="105" y="219" text-anchor="middle" fill="#bae6fd">Go 1.24</text>
-    <rect x="162" y="198" width="84" height="32" rx="8" fill="#0f172a" stroke="#00e5a0"/>
-    <text x="204" y="219" text-anchor="middle" fill="#a7f3d0">Bash</text>
-    <rect x="258" y="198" width="118" height="32" rx="8" fill="#0f172a" stroke="#22d3ee"/>
-    <text x="317" y="219" text-anchor="middle" fill="#bae6fd">CLI + GUI</text>
-    <rect x="388" y="198" width="150" height="32" rx="8" fill="#0f172a" stroke="#3b82f6"/>
-    <text x="463" y="219" text-anchor="middle" fill="#bfdbfe">Read-Only MCP</text>
+
+  <rect width="1200" height="320" rx="20" fill="url(#bg)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#grid)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow1)"/>
+  <rect width="1200" height="320" rx="20" fill="url(#glow2)"/>
+  <rect width="1200" height="4" rx="2" fill="url(#acc)"/>
+  <rect x="0.5" y="0.5" width="1199" height="319" rx="19.5" fill="none" stroke="#1e293b" stroke-width="1"/>
+
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace">
+    <rect x="60" y="48" width="248" height="26" rx="13" fill="#062027" stroke="#00e5a0" stroke-opacity="0.45"/>
+    <circle cx="76" cy="61" r="4" fill="#00e5a0"/>
+    <text x="89" y="65.5" font-size="11.5" font-weight="700" fill="#a7f3d0" letter-spacing="0.8">OWASP MASVS v2.1 READY</text>
   </g>
-  <g transform="translate(970, 56)">
-    <path d="M84 10 L150 37 L143 108 C137 140 116 162 84 177 C52 162 31 140 25 108 L18 37 Z" fill="#0f172a" stroke="url(#acc)" stroke-width="3"/>
-    <path d="M62 94 L78 110 L110 74" fill="none" stroke="#00e5a0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <text x="58" y="132" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="58" font-weight="800" fill="#f8fafc" letter-spacing="-1">APPSEC <tspan fill="url(#acc)">HUNTER</tspan> <tspan dx="10" font-family="ui-monospace,monospace" font-size="22" font-weight="700" fill="#00e5a0">v0.3</tspan></text>
+  <text x="60" y="172" font-family="-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif" font-size="21" font-weight="500" fill="#cbd5e1">Unified Android Security Orchestrator — Static Audit, Web GUI &amp; Mobile Lab</text>
+
+  <rect x="60" y="196" width="380" height="3" rx="1.5" fill="url(#acc)"/>
+
+  <g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="13" font-weight="700">
+    <rect x="60" y="224" width="90" height="34" rx="9" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.8"/>
+    <text x="105" y="246" text-anchor="middle" fill="#bae6fd">Go 1.24</text>
+
+    <rect x="162" y="224" width="128" height="34" rx="9" fill="#0f172a" stroke="#00e5a0" stroke-opacity="0.8"/>
+    <text x="226" y="246" text-anchor="middle" fill="#a7f3d0">CLI + Web GUI</text>
+
+    <rect x="302" y="224" width="124" height="34" rx="9" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.8"/>
+    <text x="364" y="246" text-anchor="middle" fill="#cffafe">Mobile Lab</text>
+
+    <rect x="438" y="224" width="150" height="34" rx="9" fill="#0f172a" stroke="#3b82f6" stroke-opacity="0.8"/>
+    <text x="513" y="246" text-anchor="middle" fill="#bfdbfe">Read-Only MCP</text>
+
+    <rect x="600" y="224" width="132" height="34" rx="9" fill="#0f172a" stroke="#a78bfa" stroke-opacity="0.8"/>
+    <text x="666" y="246" text-anchor="middle" fill="#ddd6fe">SARIF + HTML</text>
+  </g>
+
+  <g transform="translate(948, 62)">
+    <circle cx="96" cy="96" r="88" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="6 6"/>
+    <circle cx="96" cy="96" r="70" fill="none" stroke="url(#acc)" stroke-width="1" stroke-opacity="0.35"/>
+    <path d="M96 18 L164 46 L156 118 C150 152 128 175 96 190 C64 175 42 152 36 118 L28 46 Z" fill="#0a1222" stroke="url(#acc)" stroke-width="3.2" filter="url(#softGlow)"/>
+    <path d="M72 104 L90 122 L124 82" fill="none" stroke="#00e5a0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
 </svg>
