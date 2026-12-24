@@ -52,6 +52,9 @@ run_action() {
     7|docker)
       (cd "$ROOT_DIR" && docker build -t appsec-hunter:local . && docker run --rm appsec-hunter:local scan /app/examples/sample-android-app --no-color)
       ;;
+    8|mobile-lab|lab)
+      (cd "$ROOT_DIR" && docker compose --profile mobile-lab build mobile-lab && docker compose --profile mobile-lab run --rm mobile-lab)
+      ;;
     0|q|exit)
       echo "Bye!"
       exit 0
@@ -81,8 +84,9 @@ while true; do
   echo "  5) List Defensive Tool Adapters"
   echo "  6) Start Read-Only MCP Server (stdio)"
   echo "  7) Build & Smoke-Test Docker Image"
+  echo "  8) Build & Launch Optional Mobile Lab (Docker)"
   echo "  0) Exit"
   echo "=============================================="
-  read -r -p "Select option [0-7]: " choice
+  read -r -p "Select option [0-8]: " choice
   run_action "$choice" "$DEFAULT_PROJECT"
 done

@@ -46,6 +46,12 @@ function Invoke-HubAction($act) {
             docker run --rm appsec-hunter:local scan /app/examples/sample-android-app --no-color
             Pop-Location
         }
+        { $_ -in "8", "mobile-lab", "lab" } {
+            Push-Location $Root
+            docker compose --profile mobile-lab build mobile-lab
+            docker compose --profile mobile-lab run --rm mobile-lab
+            Pop-Location
+        }
         default { Write-Host "Unknown action: $act"; exit 1 }
     }
 }
@@ -66,5 +72,6 @@ Write-Host "  4) Export All Reports (JSON / MD / SARIF / HTML)"
 Write-Host "  5) List Defensive Tool Adapters"
 Write-Host "  6) Start Read-Only MCP Server (stdio)"
 Write-Host "  7) Build & Smoke-Test Docker Image"
-$choice = Read-Host "Select option [1-7]"
+Write-Host "  8) Build & Launch Optional Mobile Lab (Docker)"
+$choice = Read-Host "Select option [1-8]"
 Invoke-HubAction $choice

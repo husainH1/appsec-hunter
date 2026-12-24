@@ -1,0 +1,58 @@
+# Optional companion Android Mobile Security Lab for AppSec Hunter.
+# Adapted from mateofumis/mobile-pentesting-setup (Apache License 2.0)
+# Original author: Mateo Fumis (hackermater) | https://github.com/mateofumis/mobile-pentesting-setup
+#
+# Build via docker compose profile:
+#   docker compose --profile mobile-lab build mobile-lab
+#   docker compose --profile mobile-lab run --rm mobile-lab
+#
+# Intended for authorized Android security testing and OWASP MASTG verification only.
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    MOBILE_LAB_VENV=/root/mobile-setup-ubuntu \
+    JADX_DIR=/opt/jadx \
+    PATH="/root/mobile-setup-ubuntu/bin:/usr/local/bin:${PATH}"
+
+WORKDIR /root
+
+# Base system packages and Android build/inspection utilities
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    file \
+    adb \
+    aapt \
+    apksigner \
+    jq \
+    curl \
+    git \
+    zsh \
+    openjdk-21-jre \
+    openjdk-21-jre-headless \
+    zipalign \
+    python3 \
+    python3-pip \
+    python3-venv \
+    nano \
+    neovim \
+    unzip && \
+    rm -rf /var/lib/apt/lists/*
+
+# Shared installer/updater script for apktool, jadx, and Python mobile testing tools
+COPY scripts/mobile-tools-update.sh /usr/local/bin/mobile-tools-update
+RUN chmod +x /usr/local/bin/mobile-tools-update && \
+    /usr/local/bin/mobile-tools-update --skip-apt-upgrade && \
+    rm -rf /root/.cache/pip
+
+# Non-interactive Oh My Zsh setup + Python venv activation + update helper
+RUN sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended && \
+    chsh -s "$(which zsh)" root && \
+    { \
+      echo 'source /root/mobile-setup-ubuntu/bin/activate'; \
+      echo 'update-mobile-tools() { /usr/local/bin/mobile-tools-update "$@"; }'; \
+    } >> /root/.zshrc
+
+# Optional workspace directory for authorized APK / project files
+RUN mkdir -p /root/apks
+
+CMD ["zsh"]

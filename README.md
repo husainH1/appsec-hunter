@@ -39,7 +39,7 @@ Instead of switching across separate terminals for every static check, **AppSec 
 - **Read-Only MCP Server** — `stdio` JSON-RPC 2.0 server with path-traversal protection.
 - **5 Export Formats** — ANSI Table, JSON, Markdown, **SARIF 2.1.0**, and standalone HTML.
 
-> **Scope & Ethics:** AppSec Hunter is strictly a **defensive source-configuration & CI/CD security orchestrator**. It does not include binary decompilation, runtime hooking, exploit payloads, or security-control bypass tooling.
+> **Scope & Ethics:** The core **AppSec Hunter** binary is a defensive source-configuration & CI/CD security orchestrator. For authorized APK inspection and OWASP MASTG runtime testing, an optional Ubuntu 24.04 companion lab is available behind the opt-in [`mobile-lab`](#4-optional-mobile-security-lab-mobile-lab-profile) Docker profile.
 
 ---
 
@@ -59,11 +59,12 @@ bash ./scripts/hub.sh
 
 Direct one-shot shortcuts:
 ```bash
-bash ./scripts/hub.sh doctor    # Check environment & optional adapters
-bash ./scripts/hub.sh scan      # Run unified scan on sample app
-bash ./scripts/hub.sh gui       # Start Web GUI at http://127.0.0.1:8080
-bash ./scripts/hub.sh export    # Export JSON, MD, SARIF & HTML to ./reports/
-bash ./scripts/hub.sh mcp       # Start read-only MCP server
+bash ./scripts/hub.sh doctor      # Check environment, adapters & optional mobile-lab tools
+bash ./scripts/hub.sh scan        # Run unified scan on sample app
+bash ./scripts/hub.sh gui         # Start Web GUI at http://127.0.0.1:8080
+bash ./scripts/hub.sh export      # Export JSON, MD, SARIF & HTML to ./reports/
+bash ./scripts/hub.sh mcp         # Start read-only MCP server
+bash ./scripts/hub.sh mobile-lab  # Build & launch optional mobile-lab container
 ```
 
 ### 2. Docker & Docker Compose
@@ -101,7 +102,35 @@ cd appsec-hunter
 .\scripts\hub.ps1 -Action scan -Project .\examples\sample-android-app
 .\scripts\hub.ps1 -Action gui -Project .\examples\sample-android-app -Port 8080
 .\scripts\hub.ps1 -Action export -Project .\examples\sample-android-app
+.\scripts\hub.ps1 -Action mobile-lab
 ```
+
+### 4. Optional Mobile Security Lab (`mobile-lab` profile)
+
+Adapted from [mateofumis/mobile-pentesting-setup](https://github.com/mateofumis/mobile-pentesting-setup) (Apache License 2.0), the optional `mobile-lab` container keeps the core Alpine scanner image minimal while bundling Android testing utilities for **authorized** assessments:
+
+- **APK & Static Inspection:** `apktool`, `jadx`, `jadx-gui`, `aapt`, `apksigner`, `zipalign`, `openjdk-21`
+- **Dynamic & Runtime Analysis (Python venv `/root/mobile-setup-ubuntu`):** `frida`, `frida-tools`, `objection`, `fridadownloader`, `drozer`
+- **Device & Shell Utilities:** `adb` (USB & wireless), `oh-my-zsh`, and `update-mobile-tools` ([`scripts/mobile-tools-update.sh`](scripts/mobile-tools-update.sh))
+- **Antigravity Skill:** [`.agents/skills/mobile-pentesting-setup/SKILL.md`](.agents/skills/mobile-pentesting-setup/SKILL.md)
+
+```bash
+# Build & launch via Docker Compose profile
+docker compose --profile mobile-lab build mobile-lab
+docker compose --profile mobile-lab run --rm mobile-lab
+
+# Or build & run a named container (convenient for docker cp)
+docker build -f Dockerfile.mobile-lab -t appsec-hunter-mobile-lab:local .
+docker run --name android-lab --net host -it appsec-hunter-mobile-lab:local
+
+# Copy authorized APKs into the container
+docker cp ./apks android-lab:/root/apks
+
+# Inside the container: check ADB devices & update tools
+adb devices
+update-mobile-tools
+```
+
 
 ---
 
@@ -143,6 +172,8 @@ Edit [`config/adapters.json`](config/adapters.json) to enable/disable adapters o
 
 ```text
 appsec-hunter/
+├── .agents/skills/
+│   └── mobile-pentesting-setup/ # Antigravity skill for optional mobile-lab workflow
 ├── assets/
 │   ├── banner.svg              # Repository banner
 │   └── demo.svg                # Animated terminal install/usage walkthrough
@@ -161,10 +192,12 @@ appsec-hunter/
 │   ├── hub.sh                  # Linux/macOS one-command interactive hub
 │   ├── hub.ps1                 # Windows PowerShell one-command hub
 │   ├── install.sh              # Build helper
-│   ├── doctor.sh               # Environment checker
-│   └── hygiene-check.sh        # Bash CI preflight checks (JSON output)
+│   ├── doctor.sh               # Environment checker (core + optional mobile-lab tools)
+│   ├── hygiene-check.sh        # Bash CI preflight checks (JSON output)
+│   └── mobile-tools-update.sh  # Installer/updater for optional mobile-lab tools
 ├── Dockerfile                  # Multi-stage non-root Alpine container
-├── docker-compose.yml          # Loopback Web GUI + CLI profile
+├── Dockerfile.mobile-lab       # Optional Ubuntu 24.04 Android security lab container
+├── docker-compose.yml          # Loopback Web GUI + cli + optional mobile-lab profiles
 └── Makefile                    # build / test / vet / run-sample / serve-sample
 ```
 
