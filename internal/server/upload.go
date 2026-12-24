@@ -34,7 +34,7 @@ func isScannableFile(name string) bool {
 	case "androidmanifest.xml", "network_security_config.xml", "build.gradle", "build.gradle.kts", ".env", ".gitignore":
 		return true
 	}
-	return strings.HasSuffix(base, ".properties")
+	return strings.HasSuffix(base, ".properties") || strings.HasSuffix(base, ".kt") || strings.HasSuffix(base, ".java")
 }
 
 func isIgnoredPath(slashPath string) bool {

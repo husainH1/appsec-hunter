@@ -89,6 +89,20 @@ func FormatMarkdown(res model.ScanResult) string {
 		b.WriteString(fmt.Sprintf("| %s | %s | %s | %s | %s | `%s` |\n",
 			f.ID, f.Severity, f.Engine, f.MASVS, escapePipe(f.Title), loc))
 	}
+	if len(res.Checklist) > 0 {
+		b.WriteString(fmt.Sprintf("\n## OWASP MASVS Checklist Coverage (`%d%%` automated — Pass: `%d` · Fail: `%d` · Manual: `%d`)\n\n",
+			res.ChecklistSummary.CoveragePct, res.ChecklistSummary.Pass, res.ChecklistSummary.Fail, res.ChecklistSummary.Manual))
+		b.WriteString("| ID | Status | Category | MASVS | Control | Linked Findings |\n")
+		b.WriteString("| :--- | :--- | :--- | :--- | :--- | :--- |\n")
+		for _, it := range res.Checklist {
+			linked := "-"
+			if len(it.Findings) > 0 {
+				linked = strings.Join(it.Findings, ", ")
+			}
+			b.WriteString(fmt.Sprintf("| %s | **%s** | %s | %s | %s | `%s` |\n",
+				it.ID, it.Status, escapePipe(it.Category), it.MASVS, escapePipe(it.Title), linked))
+		}
+	}
 	return b.String()
 }
 
@@ -158,6 +172,36 @@ func FormatHTML(res model.ScanResult) string {
 			html.EscapeString(loc),
 		))
 	}
+	var chkHTML bytes.Buffer
+	if len(res.Checklist) > 0 {
+		var cRows bytes.Buffer
+		for _, it := range res.Checklist {
+			cls := "low"
+			switch it.Status {
+			case "FAIL":
+				cls = "high"
+			case "PASS":
+				cls = "pass"
+			case "MANUAL":
+				cls = "medium"
+			}
+			linked := "—"
+			if len(it.Findings) > 0 {
+				linked = strings.Join(it.Findings, ", ")
+			}
+			cRows.WriteString(fmt.Sprintf(
+				"<tr><td><code>%s</code></td><td><span class='sev %s'>%s</span></td><td>%s</td><td><strong>%s</strong><br><small>%s</small></td><td><code>%s</code></td></tr>\n",
+				html.EscapeString(it.ID), cls, html.EscapeString(it.Status),
+				html.EscapeString(it.Category),
+				html.EscapeString(it.Title), html.EscapeString(it.Guidance),
+				html.EscapeString(linked),
+			))
+		}
+		chkHTML.WriteString(fmt.Sprintf(
+			`<div class="card" style="overflow-x:auto"><h2 style="margin:0 0 8px;font-size:18px">OWASP MASVS Checklist Coverage (%d%% Automated)</h2><div class="stats" style="margin-bottom:12px"><div class="pill">Total: <strong>%d</strong></div><div class="pill">Pass: <strong style="color:#00e5a0">%d</strong></div><div class="pill">Fail: <strong style="color:#f87171">%d</strong></div><div class="pill">Manual Review: <strong style="color:#fbbf24">%d</strong></div></div><table><thead><tr><th>ID</th><th>Status</th><th>Category</th><th>Control &amp; Guidance</th><th>Linked IDs</th></tr></thead><tbody>%s</tbody></table></div>`,
+			res.ChecklistSummary.CoveragePct, res.ChecklistSummary.Total, res.ChecklistSummary.Pass, res.ChecklistSummary.Fail, res.ChecklistSummary.Manual, cRows.String(),
+		))
+	}
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -165,7 +209,7 @@ func FormatHTML(res model.ScanResult) string {
 <title>AppSec Hunter Report — %s</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#0b1324;color:#e2e8f0;margin:0;padding:24px}
-  .wrap{max-width:1100px;margin:0 auto}
+  .wrap{max-width:1160px;margin:0 auto}
   .card{background:#111a2e;border:1px solid #1e293b;border-radius:14px;padding:20px;margin-bottom:16px}
   h1{margin:0 0 6px;font-size:22px}
   .stats{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13px}
@@ -200,10 +244,12 @@ func FormatHTML(res model.ScanResult) string {
       <tbody>%s</tbody>
     </table>
   </div>
+  %s
 </div></body></html>`,
 		html.EscapeString(res.Target), html.EscapeString(res.Target), html.EscapeString(res.Version),
 		res.Summary.Score, res.Summary.High, res.Summary.Medium, res.Summary.Low, res.Summary.Info, res.Summary.Pass,
 		rows.String(),
+		chkHTML.String(),
 	)
 }
 

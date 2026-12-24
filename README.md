@@ -8,7 +8,7 @@
 
 Audit Android source configs, orchestrate open-source SAST/SCA/secret scanners, launch an optional Frida/Objection/Apktool/JADX lab, view findings in a sleek loopback Web GUI, and export SARIF/HTML reports — **all from one repository**.
 
-[![Release](https://img.shields.io/badge/Release-v0.3.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
+[![Release](https://img.shields.io/badge/Release-v0.4.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
 [![Go](https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![OWASP MASVS](https://img.shields.io/badge/OWASP-MASVS%20v2.1-22d3ee?style=for-the-badge)](https://mas.owasp.org/MASVS/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docs/INSTALL.md#4-docker--docker-compose)
@@ -29,14 +29,13 @@ Audit Android source configs, orchestrate open-source SAST/SCA/secret scanners, 
 
 ---
 
-## What's New in v0.3.0
+## What's New in v0.4.0
 
-- **Redesigned Web GUI Command Center** — obsidian glassmorphism UI with an animated **Hardening Score Gauge** (`A`–`F`), clickable **Severity KPI cards**, interactive **OWASP MASVS v2.1 Domain Health bars**, **Drag & Drop App Upload** tab (`.zip` up to 150 MB via `POST /api/upload` with zip-slip protection), diff-style remediation inspector with **Copy** buttons, toast notifications, and `/` search shortcut.
-- **Live Mobile Lab Tab** — real-time local detection for all 10 optional Android testing tools (`adb`, `apktool`, `jadx`, `aapt`, `apksigner`, `zipalign`, `frida`, `objection`, `drozer`, `fridadownloader`) via `GET /api/mobile-lab`.
-- **Optional `mobile-lab` Docker Profile** — Ubuntu 24.04 companion lab container (`Dockerfile.mobile-lab` + `scripts/mobile-tools-update.sh`), keeping the core Alpine image lightweight and non-root.
-- **Upgraded Interactive Terminal Hub** — box-drawing ANSI launcher (`scripts/hub.sh`) and Windows PowerShell hub (`scripts/hub.ps1`) with **Option `8` (`mobile-lab`)**.
-- **Public Installation Guide** — complete step-by-step setup in [`docs/INSTALL.md`](docs/INSTALL.md) for Linux, macOS, Windows, Docker, Mobile Lab, optional adapters, AI Advisor, and MCP.
-- **Antigravity Skill** — bundled workflow skill at [`.agents/skills/mobile-pentesting-setup/SKILL.md`](.agents/skills/mobile-pentesting-setup/SKILL.md).
+- **Structured 38-Control Checklist Coverage Engine (`internal/checklist/`)** — maps live scan results onto all 7 OWASP MASVS / MASTG Android security categories (`Data Storage`, `Platform Interaction`, `Cryptography`, `Auth & Session`, `Network Communication`, `Code Quality & Build`, `Resilience`) with `PASS` / `FAIL` / `MANUAL` status and linked finding IDs.
+- **Deep Kotlin & Java Static Source Checks (`internal/scanner/source.go`)** — rules `MG-020`–`MG-040` covering sensitive logging, world-readable storage, `FLAG_SECURE`, WebView JS/bridge/file access, `ObjectInputStream`, `PendingIntent` immutability, raw SQL concatenation, weak ciphers/hashes (`DES`/`RC4`/`AES-ECB`/`MD5`/`SHA-1`), hardcoded `SecretKeySpec`, `Random` vs `SecureRandom`, `AndroidKeyStore`, trust-all `X509TrustManager`, `AllowAllHostnameVerifier`, `onReceivedSslError` `proceed()`, certificate pinning, JWT `none`, `BiometricPrompt` `CryptoObject`, and integrity checks.
+- **Interactive `Checklist` Tab + `.kt`/`.java` Drag-and-Drop Uploads** — filter controls by category or status, click any failed finding badge to jump straight into the Remediation Inspector, and drop `.zip` archives up to 150 MB (or `.kt`/`.java`/XML/Gradle files) directly in the browser.
+- **Executive Markdown & HTML Checklist Reports** — exports now include a full **OWASP MASVS Checklist Coverage** table with automated coverage percentage and remediation guidance.
+- **Optional `mobile-lab` Docker Profile & Public Install Guide** — Ubuntu 24.04 companion lab container (`Dockerfile.mobile-lab`), `GET /api/mobile-lab`, styled `hub.sh`, [`docs/INSTALL.md`](docs/INSTALL.md), and Antigravity skill.
 
 ---
 
@@ -51,6 +50,7 @@ Parses Android project files directly in Go for **OWASP MASVS v2.1** misconfigur
 | `network_security_config.xml` | `MG-004` release `<base-config>` cleartext traffic, `MG-005` user-added CAs trusted in release `<base-config>` |
 | `build.gradle` / `.kts` | `MG-008` outdated `targetSdk < 34`, `MG-008-MIN` legacy `minSdk < 23`, `MG-009` release `debuggable true`, `MG-010` `minifyEnabled false`, `MG-011` dynamic `+` dependency versions |
 | `.properties` / `.env` | `MG-013` hardcoded credentials (auto-redacted), `MG-013-PH` placeholder secret warnings |
+| `*.kt` / `*.java` | `MG-020`–`MG-040` sensitive logs, world modes, `SharedPreferences`/`FLAG_SECURE`, WebView JS/bridge/file access, `ObjectInputStream`, `PendingIntent`, raw SQL concat, weak crypto/hashes, hardcoded `SecretKeySpec`, `Random`, `AndroidKeyStore`, TLS trust-all / hostname verifier / SSL `proceed()`, pinning, JWT `none`, `BiometricPrompt`, integrity checks |
 
 ### 2. Integrated Defensive Tool Adapters (`config/adapters.json`)
 Auto-detected and executed safely via `exec.Command` (no shell interpolation):

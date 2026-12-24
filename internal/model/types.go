@@ -53,16 +53,39 @@ type ScanSummary struct {
 	Total  int `json:"total"`
 }
 
+// ChecklistItem maps an OWASP MASVS / MASTG security checklist control to scan evidence.
+type ChecklistItem struct {
+	ID         string   `json:"id"`
+	Category   string   `json:"category"`
+	MASVS      string   `json:"masvs"`
+	Title      string   `json:"title"`
+	Status     string   `json:"status"` // PASS, FAIL, MANUAL
+	Mode       string   `json:"mode"`   // auto, hybrid, manual
+	Findings   []string `json:"findings,omitempty"`
+	Guidance   string   `json:"guidance"`
+}
+
+// ChecklistSummary summarizes checklist completion and status counts.
+type ChecklistSummary struct {
+	Total       int `json:"total"`
+	Pass        int `json:"pass"`
+	Fail        int `json:"fail"`
+	Manual      int `json:"manual"`
+	CoveragePct int `json:"coverage_pct"`
+}
+
 // ScanResult is the unified output emitted across CLI, Web GUI, MCP, and exporters.
 type ScanResult struct {
-	Tool      string          `json:"tool"`
-	Version   string          `json:"version"`
-	Target    string          `json:"target"`
-	Timestamp time.Time       `json:"timestamp"`
-	Summary   ScanSummary     `json:"summary"`
-	Domains   map[string]int  `json:"domains"`
-	Adapters  []AdapterResult `json:"adapters"`
-	Findings  []Finding       `json:"findings"`
+	Tool             string           `json:"tool"`
+	Version          string           `json:"version"`
+	Target           string           `json:"target"`
+	Timestamp        time.Time        `json:"timestamp"`
+	Summary          ScanSummary      `json:"summary"`
+	Domains          map[string]int   `json:"domains"`
+	Adapters         []AdapterResult  `json:"adapters"`
+	Findings         []Finding        `json:"findings"`
+	Checklist        []ChecklistItem  `json:"checklist,omitempty"`
+	ChecklistSummary ChecklistSummary `json:"checklist_summary,omitempty"`
 }
 
 // SeverityRank returns a sortable numeric priority (higher = more severe).
