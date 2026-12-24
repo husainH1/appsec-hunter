@@ -1,6 +1,6 @@
 # AppSec Hunter — Complete Installation Guide
 
-Welcome! This step-by-step guide helps anyone install and run **AppSec Hunter v0.3.0** (plus optional static adapters and the optional Android Mobile Security Lab) on **Linux**, **macOS**, **Windows**, or **Docker**.
+Welcome! This step-by-step guide helps anyone install and run **AppSec Hunter v0.5.0** (Android & iOS static checks, 56-control OWASP MASVS checklist, drag-and-drop Web GUI, optional static adapters, and optional Mobile Security Lab) on **Linux**, **macOS**, **Windows**, or **Docker**.
 
 > **Only have 60 seconds?** Jump straight to [Docker & Docker Compose](#4-docker--docker-compose) — zero local Go setup required.
 

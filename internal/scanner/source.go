@@ -33,7 +33,7 @@ var (
 	androidKeyStoreRe = regexp.MustCompile(`\bAndroidKeyStore\b|\bMasterKey\.Builder\b`)
 
 	// Network & TLS
-	emptyTrustMgrRe  = regexp.MustCompile(`(?s)func\s+checkServerTrusted|checkServerTrusted\s*\([^)]*\)\s*\{\s*\}`)
+	emptyTrustMgrRe  = regexp.MustCompile(`(?s)(?:override\s+fun|public\s+void)\s+checkServerTrusted\s*\([^)]*\)\s*\{\s*\}`)
 	trustAllHostRe   = regexp.MustCompile(`ALLOW_ALL_HOSTNAME_VERIFIER|AllowAllHostnameVerifier`)
 	sslProceedRe     = regexp.MustCompile(`onReceivedSslError[\s\S]{0,220}handler\.proceed\s*\(`)
 	certPinnerRe     = regexp.MustCompile(`\bCertificatePinner\b`)

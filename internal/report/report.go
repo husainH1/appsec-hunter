@@ -92,15 +92,19 @@ func FormatMarkdown(res model.ScanResult) string {
 	if len(res.Checklist) > 0 {
 		b.WriteString(fmt.Sprintf("\n## OWASP MASVS Checklist Coverage (`%d%%` automated — Pass: `%d` · Fail: `%d` · Manual: `%d`)\n\n",
 			res.ChecklistSummary.CoveragePct, res.ChecklistSummary.Pass, res.ChecklistSummary.Fail, res.ChecklistSummary.Manual))
-		b.WriteString("| ID | Status | Category | MASVS | Control | Linked Findings |\n")
-		b.WriteString("| :--- | :--- | :--- | :--- | :--- | :--- |\n")
+		b.WriteString("| ID | Platform | Status | Category | MASVS | Control | Linked Findings |\n")
+		b.WriteString("| :--- | :--- | :--- | :--- | :--- | :--- | :--- |\n")
 		for _, it := range res.Checklist {
 			linked := "-"
 			if len(it.Findings) > 0 {
 				linked = strings.Join(it.Findings, ", ")
 			}
-			b.WriteString(fmt.Sprintf("| %s | **%s** | %s | %s | %s | `%s` |\n",
-				it.ID, it.Status, escapePipe(it.Category), it.MASVS, escapePipe(it.Title), linked))
+			plat := strings.ToUpper(it.Platform)
+			if plat == "" {
+				plat = "ANDROID"
+			}
+			b.WriteString(fmt.Sprintf("| %s | %s | **%s** | %s | %s | %s | `%s` |\n",
+				it.ID, plat, it.Status, escapePipe(it.Category), it.MASVS, escapePipe(it.Title), linked))
 		}
 	}
 	return b.String()
@@ -189,16 +193,20 @@ func FormatHTML(res model.ScanResult) string {
 			if len(it.Findings) > 0 {
 				linked = strings.Join(it.Findings, ", ")
 			}
+			plat := strings.ToUpper(it.Platform)
+			if plat == "" {
+				plat = "ANDROID"
+			}
 			cRows.WriteString(fmt.Sprintf(
-				"<tr><td><code>%s</code></td><td><span class='sev %s'>%s</span></td><td>%s</td><td><strong>%s</strong><br><small>%s</small></td><td><code>%s</code></td></tr>\n",
-				html.EscapeString(it.ID), cls, html.EscapeString(it.Status),
+				"<tr><td><code>%s</code></td><td><span class='sev low'>%s</span></td><td><span class='sev %s'>%s</span></td><td>%s</td><td><strong>%s</strong><br><small>%s</small></td><td><code>%s</code></td></tr>\n",
+				html.EscapeString(it.ID), html.EscapeString(plat), cls, html.EscapeString(it.Status),
 				html.EscapeString(it.Category),
 				html.EscapeString(it.Title), html.EscapeString(it.Guidance),
 				html.EscapeString(linked),
 			))
 		}
 		chkHTML.WriteString(fmt.Sprintf(
-			`<div class="card" style="overflow-x:auto"><h2 style="margin:0 0 8px;font-size:18px">OWASP MASVS Checklist Coverage (%d%% Automated)</h2><div class="stats" style="margin-bottom:12px"><div class="pill">Total: <strong>%d</strong></div><div class="pill">Pass: <strong style="color:#00e5a0">%d</strong></div><div class="pill">Fail: <strong style="color:#f87171">%d</strong></div><div class="pill">Manual Review: <strong style="color:#fbbf24">%d</strong></div></div><table><thead><tr><th>ID</th><th>Status</th><th>Category</th><th>Control &amp; Guidance</th><th>Linked IDs</th></tr></thead><tbody>%s</tbody></table></div>`,
+			`<div class="card" style="overflow-x:auto"><h2 style="margin:0 0 8px;font-size:18px">OWASP MASVS Checklist Coverage (%d%% Automated)</h2><div class="stats" style="margin-bottom:12px"><div class="pill">Total: <strong>%d</strong></div><div class="pill">Pass: <strong style="color:#00e5a0">%d</strong></div><div class="pill">Fail: <strong style="color:#f87171">%d</strong></div><div class="pill">Manual Review: <strong style="color:#fbbf24">%d</strong></div></div><table><thead><tr><th>ID</th><th>Platform</th><th>Status</th><th>Category</th><th>Control &amp; Guidance</th><th>Linked IDs</th></tr></thead><tbody>%s</tbody></table></div>`,
 			res.ChecklistSummary.CoveragePct, res.ChecklistSummary.Total, res.ChecklistSummary.Pass, res.ChecklistSummary.Fail, res.ChecklistSummary.Manual, cRows.String(),
 		))
 	}

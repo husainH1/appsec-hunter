@@ -135,8 +135,12 @@ func (s *Server) Handler() http.Handler {
 			findings = scanner.AnalyzeNetworkConfig("pasted/network_security_config.xml", []byte(req.Content))
 		case "gradle":
 			findings = scanner.AnalyzeGradle("pasted/build.gradle", req.Content)
+		case "plist":
+			findings = scanner.AnalyzePlist("pasted/Info.plist", req.Content)
+		case "swift":
+			findings = scanner.AnalyzeIOSSource("pasted/App.swift", req.Content)
 		default:
-			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "kind must be manifest, network, or gradle"})
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "kind must be manifest, network, gradle, plist, or swift"})
 			return
 		}
 		summary, _ := model.ComputeSummary(findings)

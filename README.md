@@ -1,14 +1,14 @@
 <div align="center">
 
-![AppSec Hunter v0.3 Banner](assets/banner.svg)
+![AppSec Hunter v0.5 Banner](assets/banner.svg)
 
 # AppSec Hunter
 
-**Unified Android Security Orchestrator — OWASP MASVS v2.1 Static Audit, Modern Web GUI, Static Adapters & Optional Mobile Lab**
+**Unified Android & iOS Security Orchestrator — OWASP MASVS v2.1 Static Audit, 56-Control Checklist, Drag-Drop Web GUI & Optional Mobile Lab**
 
-Audit Android source configs, orchestrate open-source SAST/SCA/secret scanners, launch an optional Frida/Objection/Apktool/JADX lab, view findings in a sleek loopback Web GUI, and export SARIF/HTML reports — **all from one repository**.
+Audit Android & iOS source configs, orchestrate open-source SAST/SCA/secret scanners, launch an optional Frida/Objection/Apktool/JADX lab, view findings in a sleek loopback Web GUI, and export SARIF/HTML reports — **all from one repository**.
 
-[![Release](https://img.shields.io/badge/Release-v0.4.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
+[![Release](https://img.shields.io/badge/Release-v0.5.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
 [![Go](https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![OWASP MASVS](https://img.shields.io/badge/OWASP-MASVS%20v2.1-22d3ee?style=for-the-badge)](https://mas.owasp.org/MASVS/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docs/INSTALL.md#4-docker--docker-compose)
@@ -29,28 +29,29 @@ Audit Android source configs, orchestrate open-source SAST/SCA/secret scanners, 
 
 ---
 
-## What's New in v0.4.0
+## What's New in v0.5.0
 
-- **Structured 38-Control Checklist Coverage Engine (`internal/checklist/`)** — maps live scan results onto all 7 OWASP MASVS / MASTG Android security categories (`Data Storage`, `Platform Interaction`, `Cryptography`, `Auth & Session`, `Network Communication`, `Code Quality & Build`, `Resilience`) with `PASS` / `FAIL` / `MANUAL` status and linked finding IDs.
-- **Deep Kotlin & Java Static Source Checks (`internal/scanner/source.go`)** — rules `MG-020`–`MG-040` covering sensitive logging, world-readable storage, `FLAG_SECURE`, WebView JS/bridge/file access, `ObjectInputStream`, `PendingIntent` immutability, raw SQL concatenation, weak ciphers/hashes (`DES`/`RC4`/`AES-ECB`/`MD5`/`SHA-1`), hardcoded `SecretKeySpec`, `Random` vs `SecureRandom`, `AndroidKeyStore`, trust-all `X509TrustManager`, `AllowAllHostnameVerifier`, `onReceivedSslError` `proceed()`, certificate pinning, JWT `none`, `BiometricPrompt` `CryptoObject`, and integrity checks.
-- **Interactive `Checklist` Tab + `.kt`/`.java` Drag-and-Drop Uploads** — filter controls by category or status, click any failed finding badge to jump straight into the Remediation Inspector, and drop `.zip` archives up to 150 MB (or `.kt`/`.java`/XML/Gradle files) directly in the browser.
-- **Executive Markdown & HTML Checklist Reports** — exports now include a full **OWASP MASVS Checklist Coverage** table with automated coverage percentage and remediation guidance.
-- **Optional `mobile-lab` Docker Profile & Public Install Guide** — Ubuntu 24.04 companion lab container (`Dockerfile.mobile-lab`), `GET /api/mobile-lab`, styled `hub.sh`, [`docs/INSTALL.md`](docs/INSTALL.md), and Antigravity skill.
+- **Android & iOS Defensive Static Engine (`internal/scanner/`)** — added iOS `Info.plist`, `.entitlements`, `.swift`, and `.m` checks (`IOS-001`–`IOS-011`) covering ATS (`NSAllowsArbitraryLoads`), `UIFileSharingEnabled`, custom URL schemes, `get-task-allow`, sensitive `NSLog`/`print`, weak CommonCrypto (`MD5`/`SHA1`/`DES`/`RC4`/`ECB`), `UserDefaults` secrets, deprecated `UIWebView`, Keychain/`LAContext`, and hardcoded credentials — alongside deep Kotlin/Java Android rules (`MG-020`–`MG-040`).
+- **56-Control Dual-Platform Checklist (`internal/checklist/`)** — **38 Android + 18 iOS** structured OWASP MASVS / MASTG controls with platform-aware status evaluation (`PASS` / `FAIL` / `MANUAL`), interactive **All / Android / iOS** filtering in the Web GUI, and clickable finding jump links.
+- **Full De-Glitch & Responsive Redesign** — fixed sticky header/inspector overlap on mobile viewports, aligned `scripts/hub.sh` box borders, fixed `checkServerTrusted` Java/Kotlin regex, synced `v0.5.0` across all code/assets/docs, and added iOS `Info.plist` + `Swift` presets to **Config Check** & **Upload App**.
+- **Drag & Drop Upload App (`POST /api/upload`)** — drop Android or iOS `.zip` archives (up to 150 MB) or individual source/config files with zip-slip protection, secret auto-redaction, and live progress bar.
 
 ---
 
 ## Features & Included Tools
 
 ### 1. Built-in Static Engine (Zero External Dependencies)
-Parses Android project files directly in Go for **OWASP MASVS v2.1** misconfigurations:
+Parses Android & iOS project files directly in Go for **OWASP MASVS v2.1** misconfigurations:
 
 | Target File | Checks (Rule IDs) |
 | :--- | :--- |
-| `AndroidManifest.xml` | `MG-001` `debuggable`, `MG-002` `usesCleartextTraffic`, `MG-003` `allowBackup` without extraction rules, `MG-006` missing `networkSecurityConfig`, `MG-007` exported components without permission, `MG-012` sensitive permissions (`READ_SMS`, `RECEIVE_SMS`, `WRITE_EXTERNAL_STORAGE`, `READ_CONTACTS`, `REQUEST_INSTALL_PACKAGES`, `SYSTEM_ALERT_WINDOW`) |
-| `network_security_config.xml` | `MG-004` release `<base-config>` cleartext traffic, `MG-005` user-added CAs trusted in release `<base-config>` |
-| `build.gradle` / `.kts` | `MG-008` outdated `targetSdk < 34`, `MG-008-MIN` legacy `minSdk < 23`, `MG-009` release `debuggable true`, `MG-010` `minifyEnabled false`, `MG-011` dynamic `+` dependency versions |
-| `.properties` / `.env` | `MG-013` hardcoded credentials (auto-redacted), `MG-013-PH` placeholder secret warnings |
+| `AndroidManifest.xml` | `MG-001` `debuggable`, `MG-002` `usesCleartextTraffic`, `MG-003` `allowBackup`, `MG-006` missing `networkSecurityConfig`, `MG-007` exported components without permission, `MG-012` sensitive permissions |
+| `network_security_config.xml` | `MG-004` release `<base-config>` cleartext traffic, `MG-005` user-added CAs trusted in release |
+| `build.gradle` / `.kts` | `MG-008` `targetSdk < 34`, `MG-008-MIN` `minSdk < 23`, `MG-009` release `debuggable true`, `MG-010` `minifyEnabled false`, `MG-011` dynamic `+` deps |
+| `.properties` / `.env` | `MG-013` hardcoded credentials (auto-redacted), `MG-013-PH` placeholder warnings |
 | `*.kt` / `*.java` | `MG-020`–`MG-040` sensitive logs, world modes, `SharedPreferences`/`FLAG_SECURE`, WebView JS/bridge/file access, `ObjectInputStream`, `PendingIntent`, raw SQL concat, weak crypto/hashes, hardcoded `SecretKeySpec`, `Random`, `AndroidKeyStore`, TLS trust-all / hostname verifier / SSL `proceed()`, pinning, JWT `none`, `BiometricPrompt`, integrity checks |
+| `Info.plist` / `*.entitlements` | `IOS-001`–`IOS-005` ATS (`NSAllowsArbitraryLoads`, WebContent), `UIFileSharingEnabled`, custom URL schemes, `get-task-allow` |
+| `*.swift` / `*.m` | `IOS-006`–`IOS-011` `NSLog`/`print` secrets, weak CommonCrypto, `UserDefaults` secrets, `UIWebView`, Keychain/`LAContext`, hardcoded credentials |
 
 ### 2. Integrated Defensive Tool Adapters (`config/adapters.json`)
 Auto-detected and executed safely via `exec.Command` (no shell interpolation):
@@ -196,9 +197,9 @@ update-mobile-tools
 appsec-hunter/
 ├── .agents/skills/mobile-pentesting-setup/  # Antigravity workflow skill
 ├── assets/
-│   ├── banner.svg                           # v0.3 repository banner
+│   ├── banner.svg                           # v0.5 repository banner
 │   └── demo.svg                             # Animated terminal walkthrough
-├── cmd/appsec-hunter/                       # CLI entrypoint (v0.3.0)
+├── cmd/appsec-hunter/                       # CLI entrypoint (v0.5.0)
 ├── config/adapters.json                     # Declarative defensive adapter registry
 ├── docs/
 │   └── INSTALL.md                           # Complete public installation guide
@@ -206,11 +207,12 @@ appsec-hunter/
 ├── internal/
 │   ├── adapters/                            # Safe exec.Command orchestrator & JSON parsers
 │   ├── ai/                                  # Opt-in Ollama / Gemini / OpenAI advisor
+│   ├── checklist/                           # 56-control Android + iOS MASVS checklist engine
 │   ├── mcp/                                 # Read-only stdio JSON-RPC 2.0 MCP server
 │   ├── model/                               # Unified types, scoring & MASVS domain metrics
 │   ├── report/                              # Table, JSON, Markdown, SARIF 2.1.0 & HTML exporters
-│   ├── scanner/                             # Built-in XML, network config, Gradle & secret checks
-│   └── server/                              # Loopback Web GUI + REST API (/api/mobile-lab)
+│   ├── scanner/                             # XML, Gradle, Kotlin/Java & iOS plist/Swift checks
+│   └── server/                              # Loopback Web GUI + Drag-Drop /api/upload API
 ├── scripts/
 │   ├── hub.sh                               # Styled Linux/macOS interactive hub
 │   ├── hub.ps1                              # Windows PowerShell hub
