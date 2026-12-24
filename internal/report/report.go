@@ -7,7 +7,7 @@ import (
 	"html"
 	"strings"
 
-	"github.com/husainH1/masvs-guard/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
 // FormatTable renders a crisp CLI table summary.
@@ -20,7 +20,7 @@ func FormatTable(res model.ScanResult, color bool) string {
 		return "\x1b[" + code + "m" + s + "\x1b[0m"
 	}
 
-	b.WriteString(c("1;36", "\n  MASVS-Guard") + " — Unified Defensive Android Source-Config Auditor " + c("2", "["+res.Version+"]\n"))
+	b.WriteString(c("1;36", "\n  AppSec Hunter") + " — Unified Defensive Android Source-Config Auditor " + c("2", "["+res.Version+"]\n"))
 	b.WriteString(fmt.Sprintf("  Target : %s\n", res.Target))
 	b.WriteString(fmt.Sprintf("  Score  : %s  (High: %d | Medium: %d | Low: %d | Info: %d | Pass: %d)\n\n",
 		scoreLabel(res.Summary.Score, color),
@@ -74,7 +74,7 @@ func FormatJSON(res model.ScanResult) ([]byte, error) {
 // FormatMarkdown renders a GitHub/PR-ready Markdown audit report.
 func FormatMarkdown(res model.ScanResult) string {
 	var b strings.Builder
-	b.WriteString(fmt.Sprintf("# MASVS-Guard Audit Report — `%s`\n\n", res.Target))
+	b.WriteString(fmt.Sprintf("# AppSec Hunter Audit Report — `%s`\n\n", res.Target))
 	b.WriteString(fmt.Sprintf("**Hardening Score:** `%d / 100`  \n", res.Summary.Score))
 	b.WriteString(fmt.Sprintf("**Summary:** High: `%d` · Medium: `%d` · Low: `%d` · Info: `%d` · Pass: `%d`\n\n",
 		res.Summary.High, res.Summary.Medium, res.Summary.Low, res.Summary.Info, res.Summary.Pass))
@@ -131,7 +131,7 @@ func FormatSARIF(res model.ScanResult) ([]byte, error) {
 			{
 				"tool": map[string]any{
 					"driver": map[string]any{
-						"name":    "MASVS-Guard",
+						"name":    "AppSec Hunter",
 						"version": res.Version,
 					},
 				},
@@ -162,7 +162,7 @@ func FormatHTML(res model.ScanResult) string {
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MASVS-Guard Report — %s</title>
+<title>AppSec Hunter Report — %s</title>
 <style>
   body{font-family:system-ui,-apple-system,sans-serif;background:#0b1324;color:#e2e8f0;margin:0;padding:24px}
   .wrap{max-width:1100px;margin:0 auto}
@@ -183,7 +183,7 @@ func FormatHTML(res model.ScanResult) string {
 </head>
 <body><div class="wrap">
   <div class="card">
-    <h1>MASVS-Guard Audit Report</h1>
+    <h1>AppSec Hunter Audit Report</h1>
     <div style="color:#94a3b8;font-size:13px">Target: <code>%s</code> · Version: %s</div>
     <div class="stats">
       <div class="pill">Score: <strong>%d / 100</strong></div>

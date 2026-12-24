@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/husainH1/masvs-guard/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
 // Spec describes a defensive static analyzer adapter registered in config/adapters.json.

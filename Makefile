@@ -2,7 +2,7 @@
 
 build:
 	mkdir -p bin
-	go build -o bin/masvs-guard ./cmd/masvs-guard
+	go build -o bin/appsec-hunter ./cmd/appsec-hunter
 
 test:
 	go test -v ./...
@@ -11,10 +11,10 @@ vet:
 	go vet ./...
 
 run-sample: build
-	./bin/masvs-guard scan ./examples/sample-android-app
+	./bin/appsec-hunter scan ./examples/sample-android-app
 
 serve-sample: build
-	./bin/masvs-guard serve --project ./examples/sample-android-app --port 8080
+	./bin/appsec-hunter serve --project ./examples/sample-android-app --port 8080
 
 doctor:
 	bash ./scripts/doctor.sh

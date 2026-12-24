@@ -10,13 +10,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/husainH1/masvs-guard/internal/adapters"
-	"github.com/husainH1/masvs-guard/internal/ai"
-	"github.com/husainH1/masvs-guard/internal/mcp"
-	"github.com/husainH1/masvs-guard/internal/model"
-	"github.com/husainH1/masvs-guard/internal/report"
-	"github.com/husainH1/masvs-guard/internal/scanner"
-	"github.com/husainH1/masvs-guard/internal/server"
+	"github.com/husainH1/appsec-hunter/internal/adapters"
+	"github.com/husainH1/appsec-hunter/internal/ai"
+	"github.com/husainH1/appsec-hunter/internal/mcp"
+	"github.com/husainH1/appsec-hunter/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/report"
+	"github.com/husainH1/appsec-hunter/internal/scanner"
+	"github.com/husainH1/appsec-hunter/internal/server"
 )
 
 const version = "0.2.0"
@@ -41,7 +41,7 @@ func main() {
 	case "mcp":
 		runMCPCmd(os.Args[2:])
 	case "version", "-v", "--version":
-		fmt.Printf("masvs-guard v%s\n", version)
+		fmt.Printf("appsec-hunter v%s\n", version)
 	case "help", "-h", "--help":
 		printUsage()
 	default:
@@ -52,10 +52,10 @@ func main() {
 }
 
 func printUsage() {
-	fmt.Printf(`MASVS-Guard v%s — Unified Defensive Android Source-Config & OWASP MASVS Orchestrator
+	fmt.Printf(`AppSec Hunter v%s — Unified Defensive Android Source-Config & OWASP MASVS Orchestrator
 
 Usage:
-  masvs-guard <command> [flags] [path]
+  appsec-hunter <command> [flags] [path]
 
 Commands:
   scan      Run static OWASP MASVS checks + optional defensive adapters
@@ -67,10 +67,10 @@ Commands:
   version   Print version information
 
 Examples:
-  masvs-guard scan ./examples/sample-android-app
-  masvs-guard scan ./my-app --format sarif --out report.sarif --fail-on high
-  masvs-guard serve --project ./examples/sample-android-app --port 8080
-  masvs-guard mcp serve --project ./examples/sample-android-app
+  appsec-hunter scan ./examples/sample-android-app
+  appsec-hunter scan ./my-app --format sarif --out report.sarif --fail-on high
+  appsec-hunter serve --project ./examples/sample-android-app --port 8080
+  appsec-hunter mcp serve --project ./examples/sample-android-app
 `, version)
 }
 
@@ -129,7 +129,7 @@ func runScanCmd(args []string) {
 
 	summary, domains := model.ComputeSummary(findings)
 	res := model.ScanResult{
-		Tool:      "masvs-guard",
+		Tool:      "appsec-hunter",
 		Version:   version,
 		Target:    absTarget,
 		Timestamp: time.Now().UTC(),
@@ -202,7 +202,7 @@ func runServeCmd(args []string) {
 	}
 
 	srv := server.New(version, absProject, specs)
-	fmt.Printf("MASVS-Guard v%s Web GUI running at http://127.0.0.1:%d\n", version, *port)
+	fmt.Printf("AppSec Hunter v%s Web GUI running at http://127.0.0.1:%d\n", version, *port)
 	fmt.Printf("Target project: %s\nPress Ctrl+C to stop.\n", absProject)
 	if err := srv.ListenAndServe(*port); err != nil {
 		fatalf("server failed: %v", err)
@@ -218,8 +218,8 @@ func runDoctorCmd(args []string) {
 	if err != nil {
 		fatalf("%v", err)
 	}
-	fmt.Printf("MASVS-Guard v%s — Environment Check\n", version)
-	fmt.Printf("  %-22s %s\n", "MASVS-Guard XML Core", "OK (built-in)")
+	fmt.Printf("AppSec Hunter v%s — Environment Check\n", version)
+	fmt.Printf("  %-22s %s\n", "AppSec Hunter XML Core", "OK (built-in)")
 	for _, a := range adapters.CheckAvailability(specs) {
 		state := "OPTIONAL (not installed)"
 		if a.Installed {
@@ -256,7 +256,7 @@ func runExplainCmd(args []string) {
 	_ = fs.Parse(args)
 
 	if fs.NArg() < 1 {
-		fatalf("usage: masvs-guard explain <FINDING_ID> [--project dir] [--provider ollama|gemini|openai]")
+		fatalf("usage: appsec-hunter explain <FINDING_ID> [--project dir] [--provider ollama|gemini|openai]")
 	}
 	id := fs.Arg(0)
 	findings, err := scanner.ScanDirectory(*project)

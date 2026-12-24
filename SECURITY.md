@@ -1,6 +1,6 @@
 # Security Policy
 
-**MASVS-Guard** is strictly a **defensive** static configuration and source-code security orchestrator for authorized Android projects.
+**AppSec Hunter** is strictly a **defensive** static configuration and source-code security orchestrator for authorized Android projects.
 
 - Web GUI binds only to `127.0.0.1` (loopback).
 - MCP server runs read-only and rejects paths escaping the configured project root.

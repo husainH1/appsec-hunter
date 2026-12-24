@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/husainH1/masvs-guard/internal/adapters"
+	"github.com/husainH1/appsec-hunter/internal/adapters"
 )
 
 func TestHandleRequestInitializeAndTools(t *testing.T) {

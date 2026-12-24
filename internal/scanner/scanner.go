@@ -12,10 +12,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/husainH1/masvs-guard/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
-const engineName = "MASVS-Guard XML"
+const engineName = "AppSec Hunter"
 
 var sensitivePermissions = map[string]string{
 	"android.permission.READ_SMS":                  "Accesses SMS messages — verify strict user-facing necessity and Play policy compliance.",

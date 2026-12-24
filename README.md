@@ -1,8 +1,8 @@
 <div align="center">
 
-![MASVS-Guard Banner](assets/banner.svg)
+![AppSec Hunter Banner](assets/banner.svg)
 
-# MASVS-Guard
+# AppSec Hunter
 
 **Unified Defensive Android Source-Config & OWASP MASVS Security Orchestrator**
 
@@ -17,9 +17,9 @@ Built with **Go (zero external dependencies)** and **Bash** — run all your def
 
 ---
 
-## Why MASVS-Guard?
+## Why AppSec Hunter?
 
-Instead of opening separate terminals for every static security tool, **MASVS-Guard** orchestrates them under one platform and normalizes every output into a single hardening score, dashboard, and CI report:
+Instead of opening separate terminals for every static security tool, **AppSec Hunter** orchestrates them under one platform and normalizes every output into a single hardening score, dashboard, and CI report:
 
 - **Built-in Go Static Engine** — parses `AndroidManifest.xml`, `network_security_config.xml`, `build.gradle` / `build.gradle.kts`, and `.properties`/`.env` files for **OWASP MASVS v2.1** misconfigurations.
 - **Unified Defensive Tool Adapters** — automatically detects and runs installed open-source tools (`Semgrep CE`, `Gitleaks`, `Trivy FS`, `OSV-Scanner`, and the built-in `Bash Hygiene Pack`) via safe `exec.Command` calls (no shell injection).
@@ -29,7 +29,7 @@ Instead of opening separate terminals for every static security tool, **MASVS-Gu
 - **Read-Only MCP Server (`stdio` JSON-RPC 2.0)** — connect AI assistants to safely audit source configs and explain OWASP MASVS controls.
 - **5 Export Formats** — ANSI Table, JSON, Markdown, **SARIF 2.1.0** (GitHub Code Scanning), and standalone HTML.
 
-> **Scope & Ethics:** MASVS-Guard is strictly a **defensive source-configuration & CI security orchestrator**. It does not include binary decompilation, runtime hooking, exploit payloads, or security-control bypass scripts.
+> **Scope & Ethics:** AppSec Hunter is strictly a **defensive source-configuration & CI security orchestrator**. It does not include binary decompilation, runtime hooking, exploit payloads, or security-control bypass scripts.
 
 ---
 
@@ -44,8 +44,8 @@ Instead of opening separate terminals for every static security tool, **MASVS-Gu
 ### Build & Install
 
 ```bash
-git clone https://github.com/husainH1/masvs-guard.git
-cd masvs-guard
+git clone https://github.com/husainH1/appsec-hunter.git
+cd appsec-hunter
 bash ./scripts/install.sh
 ```
 
@@ -62,50 +62,50 @@ make test
 
 ### 1. Check Environment & Available Adapters
 ```bash
-./bin/masvs-guard doctor
-./bin/masvs-guard adapters
+./bin/appsec-hunter doctor
+./bin/appsec-hunter adapters
 ```
 
 ### 2. Run a Unified CLI Scan
 ```bash
 # Scan the included fictional sample project
-./bin/masvs-guard scan ./examples/sample-android-app
+./bin/appsec-hunter scan ./examples/sample-android-app
 
 # Run only specific adapters
-./bin/masvs-guard scan ./my-android-app --adapters bash-hygiene,gitleaks
+./bin/appsec-hunter scan ./my-android-app --adapters bash-hygiene,gitleaks
 
 # Export SARIF 2.1.0 for GitHub Code Scanning and fail CI on HIGH findings
-./bin/masvs-guard scan ./my-android-app --format sarif --out report.sarif --fail-on high
+./bin/appsec-hunter scan ./my-android-app --format sarif --out report.sarif --fail-on high
 
 # Export standalone HTML / Markdown / JSON
-./bin/masvs-guard scan ./my-android-app --format html --out reports/audit.html
-./bin/masvs-guard scan ./my-android-app --format markdown --out reports/audit.md
-./bin/masvs-guard scan ./my-android-app --format json --out reports/audit.json
+./bin/appsec-hunter scan ./my-android-app --format html --out reports/audit.html
+./bin/appsec-hunter scan ./my-android-app --format markdown --out reports/audit.md
+./bin/appsec-hunter scan ./my-android-app --format json --out reports/audit.json
 ```
 
 ### 3. Launch the Local Web GUI
 ```bash
-./bin/masvs-guard serve --project ./examples/sample-android-app --port 8080
+./bin/appsec-hunter serve --project ./examples/sample-android-app --port 8080
 ```
 Open **`http://127.0.0.1:8080`** in your browser. The server binds strictly to loopback (`127.0.0.1`).
 
 ### 4. Opt-In AI Remediation Explanations
 ```bash
 # Local & private via Ollama (default)
-export MASVS_AI_PROVIDER=ollama
+export APPSEC_HUNTER_AI_PROVIDER=ollama
 export OLLAMA_HOST=http://127.0.0.1:11434
-export MASVS_AI_MODEL=qwen2.5-coder:7b
-./bin/masvs-guard explain MG-002 --project ./examples/sample-android-app
+export APPSEC_HUNTER_AI_MODEL=qwen2.5-coder:7b
+./bin/appsec-hunter explain MG-002 --project ./examples/sample-android-app
 
 # Or BYO cloud API key via env var (never hardcoded)
-export MASVS_AI_PROVIDER=gemini
+export APPSEC_HUNTER_AI_PROVIDER=gemini
 export GEMINI_API_KEY="your-key-here"
-./bin/masvs-guard explain MG-002 --project ./examples/sample-android-app
+./bin/appsec-hunter explain MG-002 --project ./examples/sample-android-app
 ```
 
 ### 5. Start the Read-Only MCP Server
 ```bash
-./bin/masvs-guard mcp serve --project ./examples/sample-android-app
+./bin/appsec-hunter mcp serve --project ./examples/sample-android-app
 ```
 Exposed read-only tools: `scan_project`, `audit_manifest`, `check_network_config`, `check_gradle_hardening`, `explain_masvs_control`, `list_adapters`.
 
@@ -120,8 +120,8 @@ Edit [config/adapters.json](config/adapters.json) to enable/disable adapters or 
 ## Architecture
 
 ```text
-masvs-guard/
-├── cmd/masvs-guard/        # CLI entrypoint (scan, serve, doctor, adapters, explain, mcp)
+appsec-hunter/
+├── cmd/appsec-hunter/        # CLI entrypoint (scan, serve, doctor, adapters, explain, mcp)
 ├── config/adapters.json    # Declarative defensive adapter registry
 ├── examples/sample-android-app/  # Harmless XML/Gradle fixture for instant testing
 ├── internal/
@@ -142,8 +142,8 @@ masvs-guard/
 | Issue | Cause | Fix |
 | :--- | :--- | :--- |
 | `go: command not found` | Go is not installed or missing from `PATH` | Install Go 1.22+ and ensure `/usr/local/go/bin` is on your `PATH`. |
-| Adapter shows `UNAVAILABLE` | Optional binary (`semgrep`, `gitleaks`, `trivy`, `osv-scanner`) not installed | Built-in engine still works; install only the optional tools you need and re-run `./bin/masvs-guard doctor`. |
-| `address already in use` on `serve` | Port `8080` is occupied | Pass another port: `./bin/masvs-guard serve --port 9090`. |
+| Adapter shows `UNAVAILABLE` | Optional binary (`semgrep`, `gitleaks`, `trivy`, `osv-scanner`) not installed | Built-in engine still works; install only the optional tools you need and re-run `./bin/appsec-hunter doctor`. |
+| `address already in use` on `serve` | Port `8080` is occupied | Pass another port: `./bin/appsec-hunter serve --port 9090`. |
 | `ollama unreachable at http://127.0.0.1:11434` | Local Ollama service is not running | Start `ollama serve` and pull your model, or set `OLLAMA_HOST`. |
 | `bash-hygiene` shows `UNAVAILABLE` | Running binary outside repo root without `scripts/hygiene-check.sh` | Run from the repo directory or provide a custom `--config` path pointing to the script. |
 | `permission denied` running `.sh` scripts | Execute bit missing | Run `chmod +x scripts/*.sh` or invoke via `bash ./scripts/install.sh`. |

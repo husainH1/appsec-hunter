@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "==> MASVS-Guard Doctor"
+echo "==> AppSec Hunter Doctor"
 command -v go >/dev/null 2>&1 && echo "[OK] Go: $(go version)" || echo "[MISSING] Go 1.22+ required"
 command -v bash >/dev/null 2>&1 && echo "[OK] Bash: $(bash --version | head -n1)" || echo "[MISSING] Bash"
 

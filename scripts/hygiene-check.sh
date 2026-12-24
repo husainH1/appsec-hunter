@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Defensive repository hygiene checks emitting JSON array of findings for MASVS-Guard.
+# Defensive repository hygiene checks emitting JSON array of findings for AppSec Hunter.
 TARGET="${1:-.}"
 
 if [[ ! -d "$TARGET" ]]; then

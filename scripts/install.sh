@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-echo "==> Building masvs-guard..."
+echo "==> Building appsec-hunter..."
 mkdir -p bin
-go build -o bin/masvs-guard ./cmd/masvs-guard
-echo "[OK] Built ./bin/masvs-guard"
-./bin/masvs-guard version
+go build -o bin/appsec-hunter ./cmd/appsec-hunter
+echo "[OK] Built ./bin/appsec-hunter"
+./bin/appsec-hunter version
 echo
 echo "Quick start:"
-echo "  ./bin/masvs-guard scan ./examples/sample-android-app"
-echo "  ./bin/masvs-guard serve --project ./examples/sample-android-app --port 8080"
+echo "  ./bin/appsec-hunter scan ./examples/sample-android-app"
+echo "  ./bin/appsec-hunter serve --project ./examples/sample-android-app --port 8080"

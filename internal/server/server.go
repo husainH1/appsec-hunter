@@ -11,17 +11,17 @@ import (
 	"sync"
 	"time"
 
-	"github.com/husainH1/masvs-guard/internal/adapters"
-	"github.com/husainH1/masvs-guard/internal/ai"
-	"github.com/husainH1/masvs-guard/internal/model"
-	"github.com/husainH1/masvs-guard/internal/report"
-	"github.com/husainH1/masvs-guard/internal/scanner"
+	"github.com/husainH1/appsec-hunter/internal/adapters"
+	"github.com/husainH1/appsec-hunter/internal/ai"
+	"github.com/husainH1/appsec-hunter/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/report"
+	"github.com/husainH1/appsec-hunter/internal/scanner"
 )
 
 //go:embed static/index.html
 var staticFS embed.FS
 
-// Server serves the loopback-only MASVS-Guard Web GUI and REST API.
+// Server serves the loopback-only AppSec Hunter Web GUI and REST API.
 type Server struct {
 	mu      sync.RWMutex
 	version string
@@ -50,7 +50,7 @@ func (s *Server) runScan(ctx context.Context, allowIDs map[string]bool) model.Sc
 	})
 	summary, domains := model.ComputeSummary(findings)
 	res := model.ScanResult{
-		Tool:      "masvs-guard",
+		Tool:      "appsec-hunter",
 		Version:   s.version,
 		Target:    s.target,
 		Timestamp: time.Now().UTC(),

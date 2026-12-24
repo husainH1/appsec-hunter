@@ -24,6 +24,6 @@ jobs:
       - name: Test
         run: go test -v ./...
       - name: Build
-        run: go build -o bin/masvs-guard ./cmd/masvs-guard
+        run: go build -o bin/appsec-hunter ./cmd/appsec-hunter
       - name: Smoke test against sample app
-        run: ./bin/masvs-guard scan ./examples/sample-android-app --format json --out /tmp/sample-report.json
+        run: ./bin/appsec-hunter scan ./examples/sample-android-app --format json --out /tmp/sample-report.json

@@ -3,7 +3,7 @@ package scanner
 import (
 	"testing"
 
-	"github.com/husainH1/masvs-guard/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
 func TestAnalyzeManifestFlagsIssues(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/husainH1/masvs-guard/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
 var redactRe = regexp.MustCompile(`(?i)(api[_-]?key|secret|token|password)\s*[:=]\s*["']?[A-Za-z0-9_\-]{8,}["']?`)
@@ -26,11 +26,11 @@ type Config struct {
 
 // DefaultConfigFromEnv loads AI configuration strictly from environment variables (no hardcoded keys).
 func DefaultConfigFromEnv() Config {
-	provider := strings.ToLower(strings.TrimSpace(os.Getenv("MASVS_AI_PROVIDER")))
+	provider := strings.ToLower(strings.TrimSpace(os.Getenv("APPSEC_HUNTER_AI_PROVIDER")))
 	if provider == "" {
 		provider = "ollama"
 	}
-	modelName := strings.TrimSpace(os.Getenv("MASVS_AI_MODEL"))
+	modelName := strings.TrimSpace(os.Getenv("APPSEC_HUNTER_AI_MODEL"))
 	if modelName == "" {
 		switch provider {
 		case "gemini":

@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/husainH1/masvs-guard/internal/adapters"
-	"github.com/husainH1/masvs-guard/internal/model"
-	"github.com/husainH1/masvs-guard/internal/scanner"
+	"github.com/husainH1/appsec-hunter/internal/adapters"
+	"github.com/husainH1/appsec-hunter/internal/model"
+	"github.com/husainH1/appsec-hunter/internal/scanner"
 )
 
 var masvsGuidance = map[string]string{
@@ -81,7 +81,7 @@ func HandleRequest(req rpcRequest, absRoot string, specs []adapters.Spec) rpcRes
 			ID:      req.ID,
 			Result: map[string]any{
 				"protocolVersion": "2024-11-05",
-				"serverInfo":      map[string]string{"name": "masvs-guard", "version": "0.2.0"},
+				"serverInfo":      map[string]string{"name": "appsec-hunter", "version": "0.2.0"},
 				"capabilities":    map[string]any{"tools": map[string]bool{}},
 			},
 		}
