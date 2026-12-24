@@ -75,6 +75,30 @@ type ChecklistSummary struct {
 	CoveragePct int `json:"coverage_pct"`
 }
 
+// PipelineStage represents a single step inside the structured defensive AppSec workflow.
+type PipelineStage struct {
+	ID        string `json:"id"`
+	Order     int    `json:"order"`
+	Name      string `json:"name"`
+	Status    string `json:"status"` // done, warn
+	Summary   string `json:"summary"`
+	Detail    string `json:"detail"`
+	TargetTab string `json:"target_tab"`
+}
+
+// HistoryEntry records a lightweight snapshot of a completed scan for trend comparison.
+type HistoryEntry struct {
+	ID        string    `json:"id"`
+	Target    string    `json:"target"`
+	Timestamp time.Time `json:"timestamp"`
+	Score     int       `json:"score"`
+	High      int       `json:"high"`
+	Medium    int       `json:"medium"`
+	Low       int       `json:"low"`
+	Pass      int       `json:"pass"`
+	Total     int       `json:"total"`
+}
+
 // ScanResult is the unified output emitted across CLI, Web GUI, MCP, and exporters.
 type ScanResult struct {
 	Tool             string           `json:"tool"`
@@ -87,6 +111,7 @@ type ScanResult struct {
 	Findings         []Finding        `json:"findings"`
 	Checklist        []ChecklistItem  `json:"checklist,omitempty"`
 	ChecklistSummary ChecklistSummary `json:"checklist_summary,omitempty"`
+	Pipeline         []PipelineStage  `json:"pipeline,omitempty"`
 }
 
 // SeverityRank returns a sortable numeric priority (higher = more severe).

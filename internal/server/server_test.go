@@ -10,13 +10,14 @@ import (
 	"testing"
 
 	"github.com/husainH1/appsec-hunter/internal/adapters"
+	"github.com/husainH1/appsec-hunter/internal/model"
 )
 
 func TestServerEndpoints(t *testing.T) {
-	srv := New("0.5.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
+	srv := New("0.6.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
 	h := srv.Handler()
 
-	// 1. /api/results
+	// 1. /api/results (with checklist + 6-stage pipeline)
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/results", nil))
 	if rec.Code != http.StatusOK {
@@ -26,25 +27,25 @@ func TestServerEndpoints(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
 		t.Fatalf("invalid /api/results json: %v", err)
 	}
-	if res["version"] != "0.5.0" {
-		t.Fatalf("expected version 0.5.0, got %v", res["version"])
+	if res["version"] != "0.6.0" {
+		t.Fatalf("expected version 0.6.0, got %v", res["version"])
 	}
 	if chk, ok := res["checklist"].([]any); !ok || len(chk) != 56 {
-		t.Fatalf("expected 56 dual-platform checklist controls (38 Android + 18 iOS), got %T len=%d", res["checklist"], len(chk))
+		t.Fatalf("expected 56 dual-platform checklist controls, got %T len=%d", res["checklist"], len(chk))
+	}
+	if pipe, ok := res["pipeline"].([]any); !ok || len(pipe) != 6 {
+		t.Fatalf("expected 6 pipeline stages, got %T len=%d", res["pipeline"], len(pipe))
 	}
 
-	// 2. /api/mobile-lab
+	// 2. /api/history
 	rec = httptest.NewRecorder()
-	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/mobile-lab", nil))
+	h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/history", nil))
 	if rec.Code != http.StatusOK {
-		t.Fatalf("GET /api/mobile-lab status=%d", rec.Code)
+		t.Fatalf("GET /api/history status=%d", rec.Code)
 	}
-	var tools []mobileLabTool
-	if err := json.Unmarshal(rec.Body.Bytes(), &tools); err != nil {
-		t.Fatalf("invalid /api/mobile-lab json: %v", err)
-	}
-	if len(tools) != 10 {
-		t.Fatalf("expected 10 mobile-lab tools, got %d", len(tools))
+	var hist []model.HistoryEntry
+	if err := json.Unmarshal(rec.Body.Bytes(), &hist); err != nil || len(hist) != 1 {
+		t.Fatalf("expected 1 history entry, got len=%d err=%v", len(hist), err)
 	}
 
 	// 3. /api/check-snippet (Android + iOS)
@@ -87,10 +88,9 @@ func makeMultipartUpload(t *testing.T, fieldName, fileName string, data []byte) 
 }
 
 func TestUploadZipAndGuardrails(t *testing.T) {
-	srv := New("0.5.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
+	srv := New("0.6.0", "../../examples/sample-android-app", adapters.DefaultSpecs())
 	h := srv.Handler()
 
-	// Build an Android source zip containing a valid manifest, an ignored asset, and a zip-slip entry.
 	var zbuf bytes.Buffer
 	zw := zip.NewWriter(&zbuf)
 	add := func(name, content string) {
@@ -121,8 +121,19 @@ func TestUploadZipAndGuardrails(t *testing.T) {
 	if up.ExtractedFiles != 1 || up.SkippedFiles != 1 || up.BlockedEntries != 1 {
 		t.Fatalf("unexpected counts: extracted=%d skipped=%d blocked=%d", up.ExtractedFiles, up.SkippedFiles, up.BlockedEntries)
 	}
+	if len(up.Result.Pipeline) != 6 {
+		t.Fatalf("expected 6 pipeline stages in upload result, got %d", len(up.Result.Pipeline))
+	}
 	if up.Result.Summary.High < 2 {
 		t.Fatalf("expected at least 2 HIGH findings, got %d", up.Result.Summary.High)
+	}
+
+	// Verify upload was added to session history (initial + upload = 2 entries)
+	hrec := httptest.NewRecorder()
+	h.ServeHTTP(hrec, httptest.NewRequest(http.MethodGet, "/api/history", nil))
+	var hist []model.HistoryEntry
+	if err := json.Unmarshal(hrec.Body.Bytes(), &hist); err != nil || len(hist) != 2 {
+		t.Fatalf("expected 2 history entries after upload, got %d (err=%v)", len(hist), err)
 	}
 
 	// Compiled APK detection should return 422 with clear guidance.

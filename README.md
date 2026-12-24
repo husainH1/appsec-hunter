@@ -1,21 +1,21 @@
 <div align="center">
 
-![AppSec Hunter v0.5 Banner](assets/banner.svg)
+![AppSec Hunter v0.6 Banner](assets/banner.svg)
 
 # AppSec Hunter
 
-**Unified Android & iOS Security Orchestrator — OWASP MASVS v2.1 Static Audit, 56-Control Checklist, Drag-Drop Web GUI & Optional Mobile Lab**
+**Structured Android & iOS Defensive AppSec Pipeline — Drag-Drop Web GUI, 56-Control OWASP MASVS Checklist & Static Adapters**
 
-Audit Android & iOS source configs, orchestrate open-source SAST/SCA/secret scanners, launch an optional Frida/Objection/Apktool/JADX lab, view findings in a sleek loopback Web GUI, and export SARIF/HTML reports — **all from one repository**.
+Launch one command on Linux, macOS, Windows, or Docker. Drag and drop your mobile source `.zip` (up to 150 MB) in the browser to run a **6-stage defensive AppSec pipeline** — Intake → Config Audit → Static Source & Adapters → MASVS Checklist → Remediation Plan → Executive Report Export.
 
-[![Release](https://img.shields.io/badge/Release-v0.5.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
+[![Release](https://img.shields.io/badge/Release-v0.6.0-00e5a0?style=for-the-badge)](https://github.com/husainH1/appsec-hunter)
 [![Go](https://img.shields.io/badge/Go-1.24-00ADD8?style=for-the-badge&logo=go&logoColor=white)](https://go.dev/)
 [![OWASP MASVS](https://img.shields.io/badge/OWASP-MASVS%20v2.1-22d3ee?style=for-the-badge)](https://mas.owasp.org/MASVS/)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](docs/INSTALL.md#4-docker--docker-compose)
 [![Windows](https://img.shields.io/badge/Windows-PowerShell-5391FE?style=for-the-badge&logo=powershell&logoColor=white)](docs/INSTALL.md#3-windows-1011-powershell)
 [![License: MIT](https://img.shields.io/badge/License-MIT-a78bfa?style=for-the-badge)](LICENSE)
 
-[Quick Start](#quick-start) • [Full Installation Guide](docs/INSTALL.md) • [Features & Tools](#features--included-tools) • [CLI Reference](#cli-reference) • [Mobile Lab](#optional-mobile-security-lab) • [Troubleshooting](#troubleshooting)
+[Quick Start](#quick-start) • [6-Stage Pipeline](#6-stage-defensive-pipeline) • [Full Installation Guide](docs/INSTALL.md) • [Features & Tools](#features--included-tools) • [CLI Reference](#cli-reference) • [Troubleshooting](#troubleshooting)
 
 </div>
 
@@ -29,19 +29,28 @@ Audit Android & iOS source configs, orchestrate open-source SAST/SCA/secret scan
 
 ---
 
-## What's New in v0.5.0
+## 6-Stage Defensive Pipeline
 
-- **Android & iOS Defensive Static Engine (`internal/scanner/`)** — added iOS `Info.plist`, `.entitlements`, `.swift`, and `.m` checks (`IOS-001`–`IOS-011`) covering ATS (`NSAllowsArbitraryLoads`), `UIFileSharingEnabled`, custom URL schemes, `get-task-allow`, sensitive `NSLog`/`print`, weak CommonCrypto (`MD5`/`SHA1`/`DES`/`RC4`/`ECB`), `UserDefaults` secrets, deprecated `UIWebView`, Keychain/`LAContext`, and hardcoded credentials — alongside deep Kotlin/Java Android rules (`MG-020`–`MG-040`).
-- **56-Control Dual-Platform Checklist (`internal/checklist/`)** — **38 Android + 18 iOS** structured OWASP MASVS / MASTG controls with platform-aware status evaluation (`PASS` / `FAIL` / `MANUAL`), interactive **All / Android / iOS** filtering in the Web GUI, and clickable finding jump links.
-- **Full De-Glitch & Responsive Redesign** — fixed sticky header/inspector overlap on mobile viewports, aligned `scripts/hub.sh` box borders, fixed `checkServerTrusted` Java/Kotlin regex, synced `v0.5.0` across all code/assets/docs, and added iOS `Info.plist` + `Swift` presets to **Config Check** & **Upload App**.
-- **Drag & Drop Upload App (`POST /api/upload`)** — drop Android or iOS `.zip` archives (up to 150 MB) or individual source/config files with zip-slip protection, secret auto-redaction, and live progress bar.
+Every CLI scan or Web UI drag-and-drop upload runs automatically through a structured workflow:
+
+```mermaid
+flowchart LR
+  S1["1. Intake & Scope"] --> S2["2. Manifest & Config Audit"]
+  S2 --> S3["3. Static Source & Adapters"]
+  S3 --> S4["4. 56-Control MASVS Checklist"]
+  S4 --> S5["5. Remediation Plan"]
+  S5 --> S6["6. Executive Report Export"]
+```
+
+- **Interactive `Pipeline` Tab** — displays completion status, metrics, and one-click navigation straight to each stage's findings/controls/exports.
+- **Session Scan History (`GET /api/history`)** — tracks recent scans and uploads inside the Web UI for quick score comparison.
+- **Clean, Lightweight Core** — no bloated companion container; runs entirely from a single zero-dependency Go binary (or minimal non-root Alpine Docker image).
 
 ---
 
 ## Features & Included Tools
 
-### 1. Built-in Static Engine (Zero External Dependencies)
-Parses Android & iOS project files directly in Go for **OWASP MASVS v2.1** misconfigurations:
+### 1. Built-in Static Engine (Android + iOS, Zero External Dependencies)
 
 | Target File | Checks (Rule IDs) |
 | :--- | :--- |
@@ -58,69 +67,36 @@ Auto-detected and executed safely via `exec.Command` (no shell interpolation):
 
 | Adapter | Category | Purpose |
 | :--- | :--- | :--- |
-| **Semgrep CE** | Source SAST | Static code analysis across Kotlin, Java, and XML |
+| **Semgrep CE** | Source SAST | Static code analysis across Kotlin, Java, Swift, and XML |
 | **Gitleaks** | Secret Hygiene | Detects committed API keys, tokens, and secrets (`--redact`) |
 | **Trivy FS** | SCA & Misconfig | Scans lockfiles/configs for known CVEs and IaC issues |
 | **OSV-Scanner** | Dependency SCA | Google's vulnerability scanner backed by `osv.dev` |
 | **Bash Hygiene Pack** | CI Preflight | Built-in [`scripts/hygiene-check.sh`](scripts/hygiene-check.sh) checking `.gitignore` secret exclusions & network config presence |
 
-### 3. Optional Mobile Security Lab (`mobile-lab` profile)
-Adapted from [mateofumis/mobile-pentesting-setup](https://github.com/mateofumis/mobile-pentesting-setup) (Apache License 2.0):
-
-| Category | Tools Included in `Dockerfile.mobile-lab` |
-| :--- | :--- |
-| **APK & Static Inspection** | `apktool`, `jadx`, `jadx-gui`, `aapt`, `apksigner`, `zipalign`, `openjdk-21` |
-| **Dynamic & Runtime Analysis** *(Python venv)* | `frida`, `frida-tools`, `objection`, `fridadownloader`, `drozer` |
-| **Device & Shell** | `adb` (USB & Wireless), `zsh` (Oh My Zsh), `update-mobile-tools` |
-
-### 4. Platform Capabilities
-- **5 Export Formats** — ANSI Table, JSON, Markdown, **SARIF 2.1.0**, and standalone HTML (`--fail-on high|medium|low` for CI gates).
-- **Loopback Web GUI** — bound strictly to `127.0.0.1` on the host with live snippet analyzer and copy/download exports.
-- **Opt-in AI Remediation Advisor** — offline **Ollama** default or BYO env keys (`GEMINI_API_KEY` / `OPENAI_API_KEY`) with secret redaction.
-- **Read-Only MCP Server** — `stdio` JSON-RPC 2.0 server with path-traversal protection.
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-  U["User / CI Pipeline"] --> HUB["scripts/hub.sh / hub.ps1"]
-  HUB --> CORE["AppSec Hunter CLI (Go)"]
-  CORE --> SCAN["Built-in MASVS Scanner"]
-  CORE --> ADP["Static Adapters (Semgrep, Gitleaks, Trivy, OSV, Bash)"]
-  CORE --> GUI["Loopback Web GUI (127.0.0.1)"]
-  CORE --> EXP["Reports: Table / JSON / MD / SARIF / HTML"]
-  CORE --> MCP["Read-Only MCP Server (stdio)"]
-  CORE --> AI["Opt-in AI Advisor (Ollama / ENV)"]
-  HUB -. "Option 8 (--profile mobile-lab)" .-> LAB["Ubuntu 24.04 Mobile Lab (Frida, Objection, Apktool, JADX, Drozer, ADB)"]
-```
+### 3. Web GUI & Platform Capabilities
+- **7-Tab Loopback Web GUI (`127.0.0.1:8080`):** `Dashboard`, `Upload App` (drag & drop `.zip` up to 150 MB), `Pipeline` (6 stages + Session History), `Checklist` (38 Android + 18 iOS controls), `Adapters`, `Config Check` (with sample presets), and `Exports`.
+- **5 Export Formats:** ANSI Table, JSON, Markdown, **SARIF 2.1.0**, and standalone HTML (with checklist coverage tables & `--fail-on high|medium|low` CI gate).
+- **Opt-in AI Remediation Advisor:** Offline **Ollama** default or BYO env keys (`GEMINI_API_KEY` / `OPENAI_API_KEY`) with secret redaction.
+- **Read-Only MCP Server:** `stdio` JSON-RPC 2.0 server with path-traversal protection.
 
 ---
 
 ## Quick Start
 
-> For step-by-step instructions covering prerequisites, macOS, Linux distros, Windows policies, optional adapters, AI/Ollama, and MCP setup, see the **[Complete Installation Guide → `docs/INSTALL.md`](docs/INSTALL.md)**.
+> For step-by-step instructions covering Linux, macOS, Windows, Docker, optional adapters, AI/Ollama, and MCP setup, see the **[Complete Installation Guide → `docs/INSTALL.md`](docs/INSTALL.md)**.
 
-### Linux / macOS (One-Command Hub)
+### Linux / macOS (One-Command Web UI)
 ```bash
 git clone https://github.com/husainH1/appsec-hunter.git
 cd appsec-hunter
 chmod +x scripts/*.sh
 bash ./scripts/install.sh
 
-# Launch the interactive hub menu
-bash ./scripts/hub.sh
-```
+# Launch the Web GUI & backend pipeline (http://127.0.0.1:8080)
+bash ./scripts/hub.sh gui
 
-Direct shortcuts:
-```bash
-bash ./scripts/hub.sh doctor      # Check Go, adapters & optional mobile-lab tools
-bash ./scripts/hub.sh scan        # Scan sample Android app
-bash ./scripts/hub.sh gui         # Launch Web GUI at http://127.0.0.1:8080
-bash ./scripts/hub.sh export      # Export JSON, MD, SARIF & HTML to ./reports/
-bash ./scripts/hub.sh mcp         # Start read-only MCP server
-bash ./scripts/hub.sh mobile-lab  # Build & launch optional mobile-lab container
+# Or open the interactive hub menu (options 0–7)
+bash ./scripts/hub.sh
 ```
 
 ### Docker & Docker Compose
@@ -128,49 +104,17 @@ bash ./scripts/hub.sh mobile-lab  # Build & launch optional mobile-lab container
 # Web GUI (host-bound to http://127.0.0.1:8080 only)
 docker compose up --build -d
 
-# One-off CLI scan against any local Android project
+# One-off CLI scan against any local project
 docker build -t appsec-hunter:local .
 docker run --rm -v "$(pwd):/workspace:ro" appsec-hunter:local scan /workspace --no-color
-
-# Optional Mobile Lab container
-docker compose --profile mobile-lab build mobile-lab
-docker compose --profile mobile-lab run --rm mobile-lab
 ```
 
 ### Windows (PowerShell)
 ```powershell
 git clone https://github.com/husainH1/appsec-hunter.git
 cd appsec-hunter
-
-# Interactive hub (auto-builds bin\appsec-hunter.exe)
-.\scripts\hub.ps1
-
-# Or direct shortcuts
-.\scripts\hub.ps1 -Action scan -Project .\examples\sample-android-app
-.\scripts\hub.ps1 -Action gui -Project .\examples\sample-android-app -Port 8080
-.\scripts\hub.ps1 -Action mobile-lab
+.\scripts\hub.ps1 -Action gui -Port 8080
 ```
-
----
-
-## Optional Mobile Security Lab
-
-The `mobile-lab` profile stays completely separate from the lightweight non-root Alpine scanner image:
-
-```bash
-# Build & launch a named container (convenient for docker cp)
-docker build -f Dockerfile.mobile-lab -t appsec-hunter-mobile-lab:local .
-docker run --name android-lab --net host -it appsec-hunter-mobile-lab:local
-
-# Copy authorized APKs into the lab
-docker cp ./apks android-lab:/root/apks
-
-# Inside the container
-adb devices
-update-mobile-tools
-```
-
-> **Antigravity Skill:** If you use Antigravity, the repository includes [`.agents/skills/mobile-pentesting-setup/SKILL.md`](.agents/skills/mobile-pentesting-setup/SKILL.md) with the complete companion lab workflow.
 
 ---
 
@@ -179,13 +123,13 @@ update-mobile-tools
 ```bash
 ./bin/appsec-hunter doctor
 ./bin/appsec-hunter adapters
-./bin/appsec-hunter scan ./my-android-app
-./bin/appsec-hunter scan ./my-android-app --adapters bash-hygiene,gitleaks
-./bin/appsec-hunter scan ./my-android-app --format sarif --out report.sarif --fail-on high
-./bin/appsec-hunter scan ./my-android-app --format html --out reports/audit.html
-./bin/appsec-hunter serve --project ./my-android-app --port 8080
+./bin/appsec-hunter scan ./my-mobile-app
+./bin/appsec-hunter scan ./my-mobile-app --adapters bash-hygiene,gitleaks
+./bin/appsec-hunter scan ./my-mobile-app --format sarif --out report.sarif --fail-on high
+./bin/appsec-hunter scan ./my-mobile-app --format html --out reports/audit.html
+./bin/appsec-hunter serve --project ./my-mobile-app --port 8080
 ./bin/appsec-hunter explain MG-002 --project ./examples/sample-android-app
-./bin/appsec-hunter mcp serve --project ./my-android-app
+./bin/appsec-hunter mcp serve --project ./my-mobile-app
 ./bin/appsec-hunter version
 ```
 
@@ -195,35 +139,33 @@ update-mobile-tools
 
 ```text
 appsec-hunter/
-├── .agents/skills/mobile-pentesting-setup/  # Antigravity workflow skill
 ├── assets/
-│   ├── banner.svg                           # v0.5 repository banner
-│   └── demo.svg                             # Animated terminal walkthrough
-├── cmd/appsec-hunter/                       # CLI entrypoint (v0.5.0)
-├── config/adapters.json                     # Declarative defensive adapter registry
+│   ├── banner.svg                 # v0.6 repository banner
+│   └── demo.svg                   # Animated terminal walkthrough
+├── cmd/appsec-hunter/             # CLI entrypoint (v0.6.0)
+├── config/adapters.json           # Declarative defensive adapter registry
 ├── docs/
-│   └── INSTALL.md                           # Complete public installation guide
-├── examples/sample-android-app/             # Harmless fixture for instant testing
+│   └── INSTALL.md                 # Complete public installation guide
+├── examples/sample-android-app/   # Harmless fixture for instant testing
 ├── internal/
-│   ├── adapters/                            # Safe exec.Command orchestrator & JSON parsers
-│   ├── ai/                                  # Opt-in Ollama / Gemini / OpenAI advisor
-│   ├── checklist/                           # 56-control Android + iOS MASVS checklist engine
-│   ├── mcp/                                 # Read-only stdio JSON-RPC 2.0 MCP server
-│   ├── model/                               # Unified types, scoring & MASVS domain metrics
-│   ├── report/                              # Table, JSON, Markdown, SARIF 2.1.0 & HTML exporters
-│   ├── scanner/                             # XML, Gradle, Kotlin/Java & iOS plist/Swift checks
-│   └── server/                              # Loopback Web GUI + Drag-Drop /api/upload API
+│   ├── adapters/                  # Safe exec.Command orchestrator & JSON parsers
+│   ├── ai/                        # Opt-in Ollama / Gemini / OpenAI advisor
+│   ├── checklist/                 # 56-control Android + iOS MASVS checklist engine
+│   ├── mcp/                       # Read-only stdio JSON-RPC 2.0 MCP server
+│   ├── model/                     # Unified types, scoring, history & pipeline models
+│   ├── pipeline/                  # 6-stage defensive AppSec pipeline builder
+│   ├── report/                    # Table, JSON, Markdown, SARIF 2.1.0 & HTML exporters
+│   ├── scanner/                   # XML, Gradle, Kotlin/Java & iOS plist/Swift checks
+│   └── server/                    # Loopback Web GUI, /api/upload & /api/history
 ├── scripts/
-│   ├── hub.sh                               # Styled Linux/macOS interactive hub
-│   ├── hub.ps1                              # Windows PowerShell hub
-│   ├── install.sh                           # Local build helper
-│   ├── doctor.sh                            # Environment checker (core + mobile-lab)
-│   ├── hygiene-check.sh                     # Bash CI preflight checks (JSON)
-│   └── mobile-tools-update.sh               # Installer/updater for optional mobile-lab tools
-├── Dockerfile                               # Minimal non-root Alpine image
-├── Dockerfile.mobile-lab                    # Optional Ubuntu 24.04 Android security lab
-├── docker-compose.yml                       # web + cli + mobile-lab profiles
-└── Makefile                                 # build / test / vet / run-sample / serve-sample
+│   ├── hub.sh                     # Styled Linux/macOS interactive hub (0–7)
+│   ├── hub.ps1                    # Windows PowerShell hub (1–7)
+│   ├── install.sh                 # Local build helper
+│   ├── doctor.sh                  # Environment checker
+│   └── hygiene-check.sh           # Bash CI preflight checks (JSON)
+├── Dockerfile                     # Minimal non-root Alpine image
+├── docker-compose.yml             # web + cli profiles
+└── Makefile                       # build / test / vet / run-sample / serve-sample
 ```
 
 ---
@@ -235,15 +177,14 @@ appsec-hunter/
 | `go: command not found` | Install Go 1.22+ (see [`docs/INSTALL.md`](docs/INSTALL.md)) or run via Docker. |
 | `permission denied` on `scripts/*.sh` | Run `chmod +x scripts/*.sh` or execute with `bash ./scripts/hub.sh`. |
 | Port `8080` already in use | Use another port: `./bin/appsec-hunter serve --port 9090` or `APPSEC_HUNTER_PORT=9090 bash ./scripts/hub.sh gui`. |
-| Adapters show `UNAVAILABLE` | Optional tools (`semgrep`, `gitleaks`, `trivy`, `osv-scanner`) are not required for the built-in engine. Install only what you need. |
+| Adapters show `UNAVAILABLE` | Optional tools (`semgrep`, `gitleaks`, `trivy`, `osv-scanner`) are not required for the built-in engine. |
 | Windows blocks `.\scripts\hub.ps1` | Run `powershell -ExecutionPolicy Bypass -File .\scripts\hub.ps1`. |
-| `adb devices` empty in Mobile Lab | Start `adb start-server` on the host first, check USB debugging, and pass `--net host`. |
 | `ollama unreachable` during `explain` | Start `ollama serve`, pull a model (`ollama pull qwen2.5-coder:7b`), or verify `OLLAMA_HOST`. |
 
 ---
 
-## Scope, Ethics & Attribution
+## Scope & License
 
-- Use **AppSec Hunter** and the optional **mobile-lab** container strictly on **authorized** Android applications, source repositories, and bug bounty targets within scope.
-- **Core AppSec Hunter** is released under the [MIT License](LICENSE) — maintained by **M.husain ([`@husainH1`](https://github.com/husainH1))**.
-- The optional **`Dockerfile.mobile-lab`** and **`scripts/mobile-tools-update.sh`** are adapted from [mateofumis/mobile-pentesting-setup](https://github.com/mateofumis/mobile-pentesting-setup) by Mateo Fumis (**Apache License 2.0**).
+**AppSec Hunter** is strictly a **defensive source-code and configuration security orchestrator** for authorized Android and iOS projects. It does not perform binary decompilation, runtime hooking, exploit generation, or security-control bypasses.
+
+Released under the [MIT License](LICENSE) — maintained by **M.husain ([`@husainH1`](https://github.com/husainH1))**.

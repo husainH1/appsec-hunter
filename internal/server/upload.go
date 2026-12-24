@@ -224,7 +224,7 @@ func (s *Server) handleUpload(w http.ResponseWriter, r *http.Request) {
 			blocked += bl
 			if ex == 0 && looksAPK {
 				writeJSON(w, http.StatusUnprocessableEntity, map[string]string{
-					"error": "This archive appears to be a compiled APK (binary AndroidManifest.xml / classes.dex) rather than Android source files. Use the optional mobile-lab profile (apktool, jadx, aapt, apksigner) to inspect compiled APKs.",
+					"error": "This archive appears to be a compiled APK (binary AndroidManifest.xml / classes.dex). AppSec Hunter scans mobile source code and configuration archives (AndroidManifest.xml, network_security_config.xml, build.gradle(.kts), *.kt, *.java, Info.plist, *.swift, *.m, *.properties, .env).",
 				})
 				return
 			}

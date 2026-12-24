@@ -13,14 +13,6 @@ for tool in semgrep gitleaks trivy osv-scanner; do
   fi
 done
 
-for tool in adb aapt apksigner zipalign apktool jadx frida objection drozer fridadownloader; do
-  if command -v "$tool" >/dev/null 2>&1; then
-    echo "[OK] Optional mobile-lab tool: $tool"
-  else
-    echo "[OPT] Mobile-lab tool not installed locally: $tool (available via --profile mobile-lab)"
-  fi
-done
-
 OLLAMA_URL="${OLLAMA_HOST:-http://127.0.0.1:11434}"
 if command -v curl >/dev/null 2>&1 && curl -fsS --max-time 2 "${OLLAMA_URL}/api/tags" >/dev/null 2>&1; then
   echo "[OK] Local Ollama reachable at ${OLLAMA_URL}"

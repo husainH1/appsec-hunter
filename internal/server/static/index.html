@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AppSec Hunter v0.5 — Android &amp; iOS Security Command Center</title>
+  <title>AppSec Hunter v0.6 — Mobile AppSec Pipeline</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='M12 2L20 5.4V11.8C20 16.5 16.6 20.6 12 22C7.4 20.6 4 16.5 4 11.8V5.4L12 2Z' stroke='%2300e5a0' stroke-width='2' fill='%230a1222'/%3E%3Cpath d='M8.7 12.2L11 14.5L15.6 9.6' stroke='%2322d3ee' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <style>
     :root {
@@ -391,7 +391,7 @@
           <div style="min-width:0;">
             <h1 class="brand-title">
               <span class="brand-grad">AppSec Hunter</span>
-              <span id="verBadge" class="ver-pill mono">v0.5.0</span>
+              <span id="verBadge" class="ver-pill mono">v0.6.0</span>
             </h1>
             <div class="meta-line mono">
               <span class="live-dot">Loopback Only</span>
@@ -408,7 +408,7 @@
           </button>
           <button id="rescanBtn" class="btn btn-primary" onclick="rescan()">
             <svg id="rescanIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
-            Run Unified Scan
+            Run Pipeline
           </button>
         </div>
       </div>
@@ -423,6 +423,11 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
           Upload App
         </button>
+        <button class="tab" data-tab="pipeline" onclick="showTab('pipeline')">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Pipeline
+          <span id="cntPipeline" class="tab-count mono">6</span>
+        </button>
         <button class="tab" data-tab="checklist" onclick="showTab('checklist')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           Checklist
@@ -432,11 +437,6 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6m0 8v6M4.93 4.93l4.24 4.24m5.66 5.66 4.24 4.24M2 12h6m8 0h6"/></svg>
           Adapters
           <span id="cntAdapters" class="tab-count mono">0</span>
-        </button>
-        <button class="tab" data-tab="lab" onclick="showTab('lab')">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-          Mobile Lab
-          <span id="cntLab" class="tab-count mono">0/10</span>
         </button>
         <button class="tab" data-tab="checker" onclick="showTab('checker')">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
@@ -546,34 +546,31 @@
       </div>
     </div>
 
-    <!-- TAB 3: MOBILE LAB -->
-    <div id="tab-lab" class="hidden section-mt">
+    <!-- TAB: STRUCTURED 6-STAGE PIPELINE & HISTORY -->
+    <div id="tab-pipeline" class="hidden section-mt">
       <div class="card">
-        <div class="row">
+        <div class="row" style="margin-bottom:14px;">
           <div>
-            <strong style="font-size:16px;">Optional Mobile Security Lab <span class="ver-pill mono" style="margin-left:6px;">mobile-lab profile</span></strong>
-            <div class="sub">Ubuntu 24.04 companion environment adapted from <span class="mono">mateofumis/mobile-pentesting-setup</span> (Apache-2.0) for authorized APK inspection &amp; OWASP MASTG runtime testing.</div>
+            <strong style="font-size:16px;">Structured Mobile AppSec Pipeline <span class="ver-pill mono" style="margin-left:6px;">6 Stages</span></strong>
+            <div class="sub">Every scan or drag-and-drop upload flows automatically through all 6 defensive stages. Click any stage card to jump directly to its results and next action.</div>
           </div>
-          <button class="btn btn-sm" onclick="loadMobileLab()">Recheck Local Tools</button>
-        </div>
-
-        <div class="subcard" style="margin-top:14px;">
-          <div style="font-size:12px;font-weight:700;color:var(--fg-soft);margin-bottom:4px;">Launch Commands</div>
-          <div class="cmd-row">
-            <code class="mono">bash ./scripts/hub.sh mobile-lab</code>
-            <button class="btn btn-sm" onclick="copyText('bash ./scripts/hub.sh mobile-lab')">Copy</button>
-          </div>
-          <div class="cmd-row">
-            <code class="mono">docker compose --profile mobile-lab build mobile-lab &amp;&amp; docker compose --profile mobile-lab run --rm mobile-lab</code>
-            <button class="btn btn-sm" onclick="copyText('docker compose --profile mobile-lab build mobile-lab && docker compose --profile mobile-lab run --rm mobile-lab')">Copy</button>
-          </div>
-          <div class="cmd-row">
-            <code class="mono">.\scripts\hub.ps1 -Action mobile-lab</code>
-            <button class="btn btn-sm" onclick="copyText('.\\scripts\\hub.ps1 -Action mobile-lab')">Copy</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm" onclick="showTab('upload')">Drop New App</button>
+            <button class="btn btn-primary btn-sm" onclick="rescan()">Re-run Pipeline</button>
           </div>
         </div>
+        <div id="pipelineCards" class="cards-grid"></div>
+      </div>
 
-        <div id="labCards" class="cards-grid"></div>
+      <div class="card section-mt">
+        <div class="row" style="margin-bottom:10px;">
+          <div>
+            <strong style="font-size:15px;">Session Scan History</strong>
+            <div class="sub">Tracks recent scans and uploads during this local Web UI session for quick score comparison.</div>
+          </div>
+          <button class="btn btn-sm" onclick="loadHistory()">Refresh</button>
+        </div>
+        <div id="historyOut"></div>
       </div>
     </div>
 
@@ -712,7 +709,7 @@
 
   <script>
     let STATE = { findings: [], adapters: [], domains: {}, summary: {} };
-    let LAB_TOOLS = [];
+    let HISTORY = [];
     let SELECTED = null;
     let DOMAIN_FILTER = '';
     let CURRENT_EXPORT_FMT = 'json';
@@ -749,11 +746,11 @@
 
     function showTab(name) {
       document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
-      ['dash','upload','checklist','adapters','lab','checker','export'].forEach(t => {
+      ['dash','upload','pipeline','checklist','adapters','checker','export'].forEach(t => {
         document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
       });
       if (name === 'export' && !CURRENT_EXPORT_TEXT) loadExport('json');
-      if (name === 'lab' && !LAB_TOOLS.length) loadMobileLab();
+      if (name === 'pipeline') loadHistory();
     }
 
     function setUploadStatus(cls, text, pct) {
@@ -796,10 +793,11 @@
           DOMAIN_FILTER = '';
           CURRENT_EXPORT_TEXT = '';
           renderAll();
-          const msg = `Scanned ${data.extracted_files} config file(s) from ${data.uploaded_name} (${data.skipped_files} skipped, ${data.blocked_entries} blocked) — Score ${STATE.summary.score}/100`;
+          loadHistory();
+          const msg = `Scanned ${data.extracted_files} source/config file(s) from ${data.uploaded_name} (${data.skipped_files} skipped, ${data.blocked_entries} blocked) — 6-stage pipeline complete (Score ${STATE.summary.score}/100)`;
           setUploadStatus('ok', msg, 100);
-          toast(`Upload scanned — Score ${STATE.summary.score}/100`);
-          setTimeout(() => showTab('dash'), 650);
+          toast(`Pipeline complete — Score ${STATE.summary.score}/100`);
+          setTimeout(() => showTab('pipeline'), 550);
         } else {
           setUploadStatus('err', data.error || `Upload failed (HTTP ${xhr.status})`);
         }
@@ -835,13 +833,13 @@
       renderAll();
     }
 
-    async function loadMobileLab() {
+    async function loadHistory() {
       try {
-        const r = await fetch('/api/mobile-lab');
-        LAB_TOOLS = await r.json();
-        renderMobileLab();
+        const r = await fetch('/api/history');
+        HISTORY = await r.json();
+        renderHistory();
       } catch {
-        toast('Could not query mobile-lab status');
+        toast('Could not load session history');
       }
     }
 
@@ -855,8 +853,10 @@
           method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({})
         });
         STATE = await r.json();
+        CURRENT_EXPORT_TEXT = '';
         renderAll();
-        toast(`Scan complete — Score ${STATE.summary.score}/100`);
+        loadHistory();
+        toast(`Pipeline complete — Score ${STATE.summary.score}/100`);
       } catch {
         toast('Scan failed');
       } finally {
@@ -878,7 +878,7 @@
       const score = Number(s.score ?? 0);
       const g = gradeFor(score);
 
-      document.getElementById('verBadge').textContent = `v${STATE.version || '0.5.0'}`;
+      document.getElementById('verBadge').textContent = `v${STATE.version || '0.6.0'}`;
       document.getElementById('targetLabel').textContent = STATE.target || '.';
       if (STATE.timestamp) {
         const d = new Date(STATE.timestamp);
@@ -910,11 +910,14 @@
       const cSum = STATE.checklist_summary || {};
       document.getElementById('cntChecklist').textContent = `${cSum.coverage_pct || 0}%`;
 
+      document.getElementById('cntPipeline').textContent = (STATE.pipeline || []).length || 6;
+
       renderDomains();
       syncFilterUI();
       renderFindings();
       renderDetail();
       renderAdapters();
+      renderPipeline();
       renderChecklist(true);
     }
 
@@ -1133,20 +1136,63 @@
       }).join('');
     }
 
-    function renderMobileLab() {
-      const ready = LAB_TOOLS.filter(t => t.installed).length;
-      document.getElementById('cntLab').textContent = `${ready}/${LAB_TOOLS.length}`;
-      document.getElementById('labCards').innerHTML = LAB_TOOLS.map(t => `
-        <div class="subcard">
-          <div class="row">
-            <strong class="mono" style="font-size:14px;">${esc(t.name)}</strong>
-            <span class="sev ${t.installed ? 'READY' : 'OPT'}">${t.installed ? 'INSTALLED' : 'DOCKER LAB'}</span>
-          </div>
-          <div class="mono" style="font-size:11px;color:var(--cyan);margin:4px 0 6px;">${esc(t.category)}</div>
-          <div class="sub" style="font-size:12.5px;">${esc(t.description)}</div>
-          ${t.path ? `<div class="mono sub" style="font-size:10.5px;margin-top:8px;color:var(--primary);overflow:hidden;text-overflow:ellipsis;">${esc(t.path)}</div>` : ''}
-        </div>
-      `).join('');
+    function renderPipeline() {
+      const stages = STATE.pipeline || [];
+      document.getElementById('pipelineCards').innerHTML = stages.map(st => {
+        const cls = st.status === 'warn' ? 'MEDIUM' : 'PASS';
+        const label = st.status === 'warn' ? 'ACTION NEEDED' : 'COMPLETE';
+        const target = st.target_tab || 'dash';
+        return `
+          <div class="subcard" style="cursor:pointer;" onclick="showTab('${esc(target)}')">
+            <div class="row">
+              <span class="mono" style="font-size:11px;font-weight:800;color:var(--cyan);">STAGE ${st.order}</span>
+              <span class="sev ${cls}">${label}</span>
+            </div>
+            <div style="font-size:15px;font-weight:700;margin:8px 0 4px;">${esc(st.name)}</div>
+            <div class="mono" style="font-size:11.5px;color:var(--primary);margin-bottom:6px;">${esc(st.summary)}</div>
+            <div class="sub" style="font-size:12px;">${esc(st.detail)}</div>
+            <div class="mono" style="font-size:11px;color:var(--accent);margin-top:10px;">Open ${esc(target)} →</div>
+          </div>`;
+      }).join('') || '<div class="empty-state">Run a scan or upload a project to view pipeline stages.</div>';
+    }
+
+    function renderHistory() {
+      const el = document.getElementById('historyOut');
+      if (!HISTORY || !HISTORY.length) {
+        el.innerHTML = '<div class="empty-state">No scan history recorded yet.</div>';
+        return;
+      }
+      el.innerHTML = `<div style="overflow-x:auto;">
+        <table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+          <thead>
+            <tr style="color:var(--muted);text-align:left;border-bottom:1px solid var(--border);">
+              <th style="padding:8px;">Run</th>
+              <th style="padding:8px;">Target</th>
+              <th style="padding:8px;">Time</th>
+              <th style="padding:8px;">Score</th>
+              <th style="padding:8px;">High / Med / Low / Pass</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${HISTORY.map(h => {
+              const g = gradeFor(h.score);
+              const t = h.timestamp ? new Date(h.timestamp).toLocaleTimeString() : '';
+              return `<tr style="border-bottom:1px solid var(--border);">
+                <td class="mono" style="padding:8px;color:var(--cyan);">${esc(h.id)}</td>
+                <td class="mono" style="padding:8px;max-width:340px;overflow:hidden;text-overflow:ellipsis;">${esc(h.target)}</td>
+                <td class="mono sub" style="padding:8px;">${esc(t)}</td>
+                <td class="mono" style="padding:8px;font-weight:800;color:${g.color};">${h.score}/100</td>
+                <td class="mono" style="padding:8px;">
+                  <span style="color:var(--err);">${h.high}</span> /
+                  <span style="color:var(--warn);">${h.medium}</span> /
+                  <span style="color:var(--accent);">${h.low}</span> /
+                  <span style="color:var(--primary);">${h.pass}</span>
+                </td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
     }
 
     function loadSampleSnippet() {
@@ -1216,7 +1262,7 @@
     });
 
     loadResults();
-    loadMobileLab();
+    loadHistory();
   </script>
 </body>
 </html>

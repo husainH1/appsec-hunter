@@ -81,7 +81,7 @@ func HandleRequest(req rpcRequest, absRoot string, specs []adapters.Spec) rpcRes
 			ID:      req.ID,
 			Result: map[string]any{
 				"protocolVersion": "2024-11-05",
-				"serverInfo":      map[string]string{"name": "appsec-hunter", "version": "0.5.0"},
+				"serverInfo":      map[string]string{"name": "appsec-hunter", "version": "0.6.0"},
 				"capabilities":    map[string]any{"tools": map[string]bool{}},
 			},
 		}
